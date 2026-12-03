@@ -5,9 +5,9 @@ import * as bcrypt from 'bcrypt';
  * Popula um banco LOCAL com cenarios prontos para validar a tela a mao.
  *
  * Existe porque os cenarios que mais importam sao os dificeis de produzir
- * clicando: streak de varias semanas, congelamento gasto, reparo disponivel,
- * modo recomeco. Nenhum deles se alcanca em um dia de uso -- e testar so o
- * caminho feliz e como nao testar.
+ * clicando: streak de varias semanas, semana perdida, historico da regra antiga
+ * (congelamento e reparo, removidos em 2026-12-03), modo recomeco. Nenhum deles
+ * se alcanca em um dia de uso -- e testar so o caminho feliz e como nao testar.
  *
  * Uso:
  *   npm run semear-teste            # cria (ou recria) as contas de teste
@@ -205,36 +205,65 @@ async function semear() {
     esperado: '3 semanas seguidas, 2/3 nesta semana, registros preenchidos',
   });
 
-  // 2. Congelamento gasto: sumiu uma semana com a sequencia viva.
+  // 2. Sequencia quebrada: sumiu uma semana com a sequencia viva. Sem
+  //    congelamento desde 2026-12-03, uma semana so ja zera.
   await criarUsuario({
-    nome: 'Bruno Congelado',
+    nome: 'Bruno Quebrou',
     email: `bruno${SUFIXO}`,
     treinos: [
       ...naSemana(semanaAtras(3), 3),
       ...naSemana(semanaAtras(2), 3),
-      // semanaAtras(1) vazia -> gasta 1 congelamento, streak nao zera
+      // semanaAtras(1) vazia -> PERDIDA, streak zera
     ],
   });
   contas.push({
-    rotulo: 'Bruno Congelado',
+    rotulo: 'Bruno Quebrou',
     email: `bruno${SUFIXO}`,
-    esperado: 'semana passada CONGELADA: 2 semanas seguidas e 1 congelamento restante',
+    esperado: 'semana passada PERDIDA: sequencia zerada, sem aviso de reparo',
   });
 
-  // 3. Reparo disponivel: perdeu a semana passada depois de gastar os dois tokens.
-  await criarUsuario({
-    nome: 'Carla Reparo',
+  // 3. Historico da regra antiga: semanas fechadas com congelamento e um marco
+  //    REPAROU, como existem em producao. As linhas sao gravadas direto, do
+  //    jeito que a regra antiga gravava -- a regra nova nao as produz mais.
+  const carla = await criarUsuario({
+    nome: 'Carla Legado',
     email: `carla${SUFIXO}`,
     treinos: [
-      ...naSemana(semanaAtras(5), 3),
       ...naSemana(semanaAtras(4), 3),
-      // 3, 2 e 1 semanas atras vazias: congela, congela, PERDE
+      ...naSemana(semanaAtras(3), 3),
+      // semanaAtras(2) vazia, mas ja fechada como CONGELADA (abaixo)
+      ...naSemana(semanaAtras(1), 3),
     ],
   });
+  const semanaAntiga = (n: number) => ({
+    userId: carla.id,
+    semanaInicio: semanaAtras(n),
+    semanaFim: somarDias(semanaAtras(n), 6),
+    meta: 3,
+    tokensDepois: 1,
+  });
+  await prisma.weeklyResult.createMany({
+    data: [
+      { ...semanaAntiga(4), treinos: 3, status: 'CUMPRIDA', streakAntes: 0, streakDepois: 1 },
+      { ...semanaAntiga(3), treinos: 3, status: 'CUMPRIDA', streakAntes: 1, streakDepois: 2 },
+      {
+        ...semanaAntiga(2),
+        treinos: 0,
+        status: 'CONGELADA',
+        congelamentoUsado: true,
+        streakAntes: 2,
+        streakDepois: 2,
+      },
+    ],
+  });
+  await prisma.achievement.create({
+    data: { userId: carla.id, code: 'REPAROU', kind: 'MARCO', seenAt: new Date() },
+  });
   contas.push({
-    rotulo: 'Carla Reparo',
+    rotulo: 'Carla Legado',
     email: `carla${SUFIXO}`,
-    esperado: 'semana passada PERDIDA: aviso de reparo oferecendo 4 treinos p/ recuperar 2 semanas',
+    esperado:
+      'semana CONGELADA antiga no historico, 3 semanas seguidas, marco legado "De volta ao trilho" na lista',
   });
 
   // 4. Modo recomeco: quatro semanas sem nada.
@@ -254,7 +283,7 @@ async function semear() {
   contas.push({
     rotulo: 'Elis Novata',
     email: `elis${SUFIXO}`,
-    esperado: 'zero tudo, 2 congelamentos, meta 3 e nenhuma semana fechada',
+    esperado: 'zero tudo, meta 3 e nenhuma semana fechada',
   });
 
   // 6. Meta alta e sessoes que NAO contam, pra ver os avisos do historico.

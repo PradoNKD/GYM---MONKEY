@@ -885,7 +885,7 @@ describe('Sessions API (e2e)', () => {
   });
 
   describe('GET /sessions - resumo da meta', () => {
-    it('entrega meta, streak de semanas e congelamentos', async () => {
+    it('entrega meta e streak de semanas, sem congelamento nem reparo', async () => {
       const { token } = await novoUsuario();
 
       const r = await request(server)
@@ -898,9 +898,10 @@ describe('Sessions API (e2e)', () => {
         treinos: 0,
         cumprida: false,
         streakSemanas: 0,
-        tokens: 2,
         recomeco: false,
       });
+      expect(r.body.resumo.meta).not.toHaveProperty('tokens');
+      expect(r.body.resumo.meta).not.toHaveProperty('reparo');
       expect(r.body.resumo.meta.limites).toEqual({ metaMin: 3, metaMax: 6 });
       // A streak diaria continua, agora acompanhada do recorde.
       expect(r.body.resumo.recordeDiario).toBe(0);

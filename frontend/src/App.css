@@ -293,10 +293,6 @@
   border-radius: 10px;
 }
 
-.meta-aviso--reparo {
-  color: var(--texto);
-  background: var(--marca-suave);
-}
 
 .meta-recorde {
   display: flex;

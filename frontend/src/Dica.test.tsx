@@ -14,12 +14,12 @@ describe("Dica", () => {
   });
 
   it("abre no TOQUE, nao no hover (em celular nao existe hover)", async () => {
-    render(<Dica texto="Congelamento protege a sequencia" />);
+    render(<Dica texto="Semana abaixo da meta zera a sequencia" />);
 
     await userEvent.click(screen.getByRole("button"));
 
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Congelamento protege a sequencia",
+      "Semana abaixo da meta zera a sequencia",
     );
     expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   });
