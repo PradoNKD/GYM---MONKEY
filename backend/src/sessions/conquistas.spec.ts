@@ -45,8 +45,15 @@ describe('catalogo', () => {
   // Restricao permanente: um catalogo que so premia a sequencia perfeita diz a
   // quem falhou que nao ha mais nada a ganhar.
   it('premia voltar, e nao so nunca ter parado', () => {
-    expect(codigos(MARCOS)).toContain('REPAROU');
-    expect(codigos(MARCOS)).toContain('RECOMECOU');
+    const vigentes = MARCOS.filter((m) => !m.legado);
+    expect(codigos(vigentes)).toContain('RECOMECOU');
+  });
+
+  // O reparo saiu em 2026-12-03. O marco dele fica, mas so como legado: quem
+  // ja tinha nao perde, e ninguem mais o persegue.
+  it('REPAROU continua no catalogo, marcado como legado', () => {
+    const reparou = MARCOS.find((m) => m.code === 'REPAROU');
+    expect(reparou?.legado).toBe(true);
   });
 
   it('nenhum marco depende de dado corporal ou clinico', () => {
@@ -77,9 +84,14 @@ describe('marcosAlcancados', () => {
     expect(alcancados).not.toContain('DIAS_50');
   });
 
-  it('reparar e recomecar sao marcos por si', () => {
-    expect(codigos(marcosAlcancados(stats({ reparou: true })))).toContain('REPAROU');
+  it('recomecar e marco por si', () => {
     expect(codigos(marcosAlcancados(stats({ recomecou: true })))).toContain('RECOMECOU');
+  });
+
+  // `reparou` so pode vir de semana fechada antes de 2026-12-03; quem tem esse
+  // historico e ainda nao recebeu o marco, recebe.
+  it('historico de reparo ainda concede o marco legado', () => {
+    expect(codigos(marcosAlcancados(stats({ reparou: true })))).toContain('REPAROU');
   });
 
   it('24 horas somadas contam em minutos', () => {
@@ -125,6 +137,13 @@ describe('proximoMarco', () => {
     const todos = new Set(MARCOS.map((m) => m.code));
 
     expect(proximoMarco(stats(), todos)).toBeNull();
+  });
+
+  it('nunca aponta um marco legado como proximo', () => {
+    const vigentes = MARCOS.filter((m) => !m.legado).map((m) => m.code);
+
+    // Tudo o que ainda se pode conquistar ja foi: so sobra o legado, que nao conta.
+    expect(proximoMarco(stats(), new Set(vigentes))).toBeNull();
   });
 });
 

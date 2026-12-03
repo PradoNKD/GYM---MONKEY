@@ -1,1 +1,8 @@
 .claude/settings.local.json
+
+# Obsidian: o cofre e docs/. Versiona so a configuracao que vale para todos;
+# o layout de paineis e o cache sao de cada maquina.
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache
+docs/.obsidian/plugins/
+docs/.trash/

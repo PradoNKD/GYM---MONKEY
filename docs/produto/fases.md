@@ -1,0 +1,109 @@
+---
+title: Fases do produto
+type: nota
+tags: [produto, supabase, treino, gamificacao]
+status: estavel
+created: 2026-12-03
+updated: 2026-12-03
+summary: O plano decidido em 2026-12-03 — Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (gamificação solo), nesta ordem.
+---
+
+# Fases do produto
+
+Escopo decidido pelo dono do produto em **2026-12-03**. Três frentes, nesta
+ordem. A ordem não é estética: rotinas escritas no Nest teriam de ser reescritas
+logo depois da migração, e cada regra retirada antes dela é uma regra a menos
+para portar. Fonte: seção *Novo escopo* do [PRÓXIMOS PASSOS](../PROXIMOS-PASSOS.md).
+
+## Decisões que não se re-discutem
+
+| Tema | Decisão |
+|---|---|
+| Deploy | [Supabase híbrido](../decisoes/2026-12-03-supabase-hibrido.md): Postgres + Auth em São Paulo, uma Edge Function `api` em `sa-east-1`. Sai Render e Neon |
+| Ambiente de dev | Dois projetos Supabase na nuvem (`gym-monkey-dev` e `gym-monkey`), sem Docker; testes de SQL e das funções contra o Postgres local |
+| Congelamento e reparo | [Saem](../decisoes/2026-12-03-fim-do-congelamento-e-reparo.md). Semana não cumprida zera a streak |
+| Histórico | Semanas `CONGELADA` antigas ficam como estão; a regra nova vale da primeira semana fechada depois do deploy |
+| Streaks | Ficam: streak de semanas, meta semanal, streak diária como recorde, marcos, mapa do ano, modo recomeço |
+| Social | [Continua pessoal](../decisoes/2026-12-03-gamificacao-solo-sem-foto.md): nada de ranking, feed ou grupo |
+| Foto | Continua sem foto ([restrição 3](restricoes-permanentes.md), LGPD) |
+
+## Fase 0 — Supabase e fim do congelamento
+
+**Por quê.** Medido em 2026-12-03: **77,7 s** no primeiro `/health` (servidor
+dormindo) e ~400 ms acordado. O Render não tem região na América do Sul; a API
+está no Oregon e o banco em São Paulo
+([pesquisa](../pesquisas/hospedagem-e-supabase.md)).
+
+**Arquitetura-alvo.**
+
+- Postgres do Supabase em `sa-east-1`; schema em `supabase/migrations` (SQL)
+  partindo do Prisma atual. `User` vira `profiles`, com `id` referenciando
+  `auth.users(id)`.
+- Supabase Auth com e-mail e senha; `supabase-js` renova o token de 1 h.
+  *Confirm email* desligado (o SMTP padrão só entrega para a equipe do projeto,
+  e `active` já é o portão). Política de senha configurada no painel.
+- **Uma** Edge Function `api` (Hono) com as mesmas rotas de hoje — várias
+  leituras escrevem (`GET /sessions` fecha sessões abandonadas, semanas e
+  conquistas), então o navegador não lê tabela direto. RLS ligado sem política
+  para `anon`.
+- Services reescritos com **Drizzle** (Prisma não roda no Deno), pooler de
+  transação na porta 6543 com `prepare: false`.
+- Regras puras (`semanas.ts`, `conquistas.ts`, `regras.ts`, `tempo.ts`,
+  `mapa.ts`, `registro.ts`, `exercicios.ts`) vão quase sem mudança para
+  `supabase/functions/_shared/`, com os testes.
+
+**Passos.**
+
+1. Remover congelamento e reparo no backend e no front, com testes (pode subir
+   antes da migração) — **feito no código em 2026-12-03**, falta subir.
+2. Instalar Deno (portátil) e a CLI do Supabase.
+3. Criar os projetos em `sa-east-1` — **o dono faz** (conta, projetos, chaves).
+4. Migrations SQL aplicadas no `dev`.
+5. Portar os services para a função `api` com Drizzle; e2e sobem o app Hono no
+   Deno contra o Postgres local.
+6. Front: `supabase-js` no login/cadastro/logout e `VITE_API_URL` apontando
+   para a função.
+7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo
+   hash bcrypt**; depois cópia das tabelas do Neon.
+8. Ensaio completo no `dev` com cópia de produção; corte; Render e Neon
+   desligados só depois de uma semana estável.
+
+**Riscos.** Projeto free pausa após 7 dias sem requisições (o `dev` vai pausar);
+limites de 500 MB de banco, 500 mil invocações/mês e 2 s de CPU por requisição;
+cold start da Edge Function a medir no `dev` antes do corte.
+
+## Fase 1 — Treinos no estilo Hevy
+
+Construída sobre a [Fase B](../regras/series-e-cargas-fase-b.md).
+
+1. **Rotinas (fichas):** nome, exercícios em ordem, meta de séries × reps
+   (carga opcional). Criar do zero ou salvar um treino feito como rotina.
+2. **Começar pela rotina** é o check-in: séries montadas, coluna **ANTERIOR**
+   preenchida, um ✓ por série.
+3. **Tipo de série:** aquecimento, normal, drop, falha. Aquecimento fica fora de
+   volume e recordes.
+4. **Descanso automático** ao marcar ✓, configurável por exercício. No iPhone
+   não há vibração nem aviso confiável com a tela bloqueada.
+5. **Recordes por exercício** com aviso durante o treino: maior carga, 1RM
+   estimado (Epley), maior volume — reaproveitando `Achievement` (`RECORDE`).
+6. **Resumo ao finalizar:** duração, séries, volume e PRs — o comprovante
+   compartilhável pendente desde a v1.1.
+
+A [restrição 4](restricoes-permanentes.md) (CREF) segue atendida: a pessoa monta
+a própria ficha.
+
+## Fase 2 — Gamificação solo
+
+A detalhar quando a Fase 1 estiver no ar. Candidatos: pontos por treino no
+estilo *Hustle Points*, desafios com data marcada ("dezembro: 16 dias ativos"),
+recap mensal e anual, marcos ligados a carga e rotina. O teto de **1 treino
+contável por dia** continua valendo. Base:
+[GymRats — engenharia reversa](../pesquisas/gymrats-engenharia-reversa.md).
+
+## Relacionadas
+
+- [Supabase híbrido](../decisoes/2026-12-03-supabase-hibrido.md)
+- [Fim do congelamento e do reparo](../decisoes/2026-12-03-fim-do-congelamento-e-reparo.md)
+- [Gamificação solo e sem foto](../decisoes/2026-12-03-gamificacao-solo-sem-foto.md)
+- [Deploy atual](../arquitetura/deploy-atual.md) — o que a Fase 0 substitui
+- [Diário de 2026-12-03](../diario/2026-12-03.md)

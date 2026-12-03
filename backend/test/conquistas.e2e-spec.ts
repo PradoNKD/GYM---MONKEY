@@ -177,8 +177,6 @@ describe('ConquistasService (e2e)', () => {
         status: WeekStatus.CUMPRIDA,
         streakAntes: n - 1,
         streakDepois: n,
-        tokensDepois: 2,
-        cumpridasSeguidas: n,
       })),
     });
 
@@ -211,5 +209,29 @@ describe('ConquistasService (e2e)', () => {
     expect(lista.marcos.find((m) => m.code === 'PRIMEIRO_TREINO')?.conquistado).toBe(true);
     expect(lista.marcos.find((m) => m.code === 'DIAS_200')?.conquistado).toBe(false);
     expect(lista.recordes.find((r) => r.code === 'RECORDE_DIAS')?.valor).toBe(1);
+  });
+
+  // O reparo saiu em 2026-12-03: o marco dele virou legado.
+  describe('marco legado REPAROU', () => {
+    it('nao aparece para quem nao o tem', async () => {
+      const u = await novoUsuario();
+      await treinouEm(u.id, '2026-08-24');
+
+      const lista = await conquistas.listar(u.id);
+
+      expect(lista.marcos.map((m) => m.code)).not.toContain('REPAROU');
+    });
+
+    it('continua aparecendo, conquistado, para quem o ganhou antes', async () => {
+      const u = await novoUsuario();
+      await treinouEm(u.id, '2026-08-24');
+      await prisma.achievement.create({
+        data: { userId: u.id, code: 'REPAROU', kind: 'MARCO', seenAt: new Date() },
+      });
+
+      const lista = await conquistas.listar(u.id);
+
+      expect(lista.marcos.find((m) => m.code === 'REPAROU')?.conquistado).toBe(true);
+    });
   });
 });

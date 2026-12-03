@@ -23,9 +23,7 @@ function meta(): MetaSemanal {
     faltam: 3,
     cumprida: false,
     streakSemanas: 0,
-    tokens: 2,
     metaAgendada: null,
-    reparo: null,
     recomeco: false,
     limites: { metaMin: 3, metaMax: 6 },
   };

@@ -155,12 +155,37 @@ describe('SemanasService - meta semanal e streak de semanas (e2e)', () => {
       expect(linhas.map((l) => l.status)).toEqual([
         WeekStatus.CUMPRIDA,
         WeekStatus.CUMPRIDA,
-        WeekStatus.CONGELADA, // os dois congelamentos iniciais seguram
-        WeekStatus.CONGELADA,
+        WeekStatus.PERDIDA, // sem congelamento: a primeira semana vazia zera
+        WeekStatus.PERDIDA,
       ]);
-      // Congelada nao avanca e nao zera: continua valendo as duas cumpridas.
-      expect(resumo.streakSemanas).toBe(2);
-      expect(resumo.tokens).toBe(0);
+      expect(linhas.map((l) => l.streakDepois)).toEqual([1, 2, 0, 0]);
+      expect(resumo.streakSemanas).toBe(0);
+    });
+
+    it('semana nova nao escreve as colunas do congelamento e do reparo', async () => {
+      const u = await novoUsuario();
+      await treinouEm(u.id, '2026-08-24', '2026-08-26', '2026-08-28');
+
+      semanas.em('2026-08-31T12:00:00Z');
+      await semanas.resumo(u.id);
+
+      const linha = await prisma.weeklyResult.findFirstOrThrow({ where: { userId: u.id } });
+      expect(linha.tokensDepois).toBeNull();
+      expect(linha.streakSalva).toBeNull();
+      expect(linha.ultimoReparoEm).toBeNull();
+      expect(linha.reparo).toBe(false);
+      expect(linha.congelamentoUsado).toBe(false);
+      expect(linha.cumpridasSeguidas).toBe(0);
+    });
+
+    it('o resumo nao fala mais em congelamento nem reparo', async () => {
+      const u = await novoUsuario();
+
+      semanas.em('2026-08-31T12:00:00Z');
+      const resumo = await semanas.resumo(u.id);
+
+      expect(resumo).not.toHaveProperty('tokens');
+      expect(resumo).not.toHaveProperty('reparo');
     });
 
     it('quem nunca treinou nao acumula semanas perdidas', async () => {
@@ -171,7 +196,6 @@ describe('SemanasService - meta semanal e streak de semanas (e2e)', () => {
 
       expect(await prisma.weeklyResult.count({ where: { userId: u.id } })).toBe(0);
       expect(resumo.streakSemanas).toBe(0);
-      expect(resumo.tokens).toBe(2);
       expect(resumo.recomeco).toBe(false);
     });
 
@@ -302,37 +326,72 @@ describe('SemanasService - meta semanal e streak de semanas (e2e)', () => {
     });
   });
 
-  describe('reparo', () => {
-    it('meta + 1 depois de perder devolve a sequencia', async () => {
+  // Producao tem semanas fechadas pela regra antiga. Elas nao sao recalculadas:
+  // a regra nova continua a partir do `streakDepois` da ultima linha, seja ela
+  // de que epoca for.
+  describe('historico de antes do fim do congelamento', () => {
+    /** Grava uma semana como a regra antiga gravava. */
+    async function semanaAntiga(
+      userId: string,
+      semanaInicio: string,
+      dados: { status: WeekStatus; streakAntes: number; streakDepois: number; streakSalva?: number },
+    ) {
+      await prisma.weeklyResult.create({
+        data: {
+          userId,
+          semanaInicio,
+          semanaFim: '2026-08-02',
+          meta: 3,
+          treinos: dados.status === WeekStatus.CUMPRIDA ? 3 : 0,
+          status: dados.status,
+          congelamentoUsado: dados.status === WeekStatus.CONGELADA,
+          streakAntes: dados.streakAntes,
+          streakDepois: dados.streakDepois,
+          tokensDepois: 1,
+          streakSalva: dados.streakSalva ?? null,
+        },
+      });
+    }
+
+    it('uma semana CONGELADA antiga segura a sequencia, e a seguinte continua dela', async () => {
       const u = await novoUsuario();
-      // Tres semanas cumpridas...
-      await treinouEm(u.id, '2026-07-06', '2026-07-08', '2026-07-10');
-      await treinouEm(u.id, '2026-07-13', '2026-07-15', '2026-07-17');
-      await treinouEm(u.id, '2026-07-20', '2026-07-22', '2026-07-24');
-      // ...uma perdida (sem congelamento porque ainda nao gastou nenhum? nao:
-      // os dois iniciais seguram, entao gastamos os dois antes).
-      semanas.em('2026-07-27T12:00:00Z');
-      await semanas.resumo(u.id);
+      await semanaAntiga(u.id, '2026-07-27', {
+        status: WeekStatus.CONGELADA,
+        streakAntes: 4,
+        streakDepois: 4,
+      });
+      await treinouEm(u.id, '2026-08-03', '2026-08-05', '2026-08-07');
 
-      // Duas semanas vazias queimam os dois congelamentos.
       semanas.em('2026-08-10T12:00:00Z');
-      const antes = await semanas.resumo(u.id);
-      expect(antes.tokens).toBe(0);
-      expect(antes.streakSemanas).toBe(3);
+      const resumo = await semanas.resumo(u.id);
 
-      // Terceira semana vazia: agora perde de verdade.
-      semanas.em('2026-08-17T12:00:00Z');
-      const perdeu = await semanas.resumo(u.id);
-      expect(perdeu.streakSemanas).toBe(0);
-      expect(perdeu.reparo).toEqual({ streakSalva: 3, exige: 4 });
+      expect(resumo.streakSemanas).toBe(5);
+      const antiga = await prisma.weeklyResult.findFirstOrThrow({
+        where: { userId: u.id, semanaInicio: '2026-07-27' },
+      });
+      // A linha antiga nao foi reescrita.
+      expect(antiga.status).toBe(WeekStatus.CONGELADA);
+      expect(antiga.tokensDepois).toBe(1);
+    });
 
-      // Semana do reparo: meta + 1 = 4 dias.
-      await treinouEm(u.id, '2026-08-17', '2026-08-18', '2026-08-19', '2026-08-20');
-      semanas.em('2026-08-24T12:00:00Z');
-      const reparado = await semanas.resumo(u.id);
+    it('streak salva para reparo nao e mais usada: meta + 1 recomeca do 1', async () => {
+      const u = await novoUsuario();
+      await semanaAntiga(u.id, '2026-07-27', {
+        status: WeekStatus.PERDIDA,
+        streakAntes: 6,
+        streakDepois: 0,
+        streakSalva: 6,
+      });
+      await treinouEm(u.id, '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06');
 
-      expect(reparado.streakSemanas).toBe(4); // 3 salvos + a semana do reparo
-      expect(reparado.reparo).toBeNull();
+      semanas.em('2026-08-10T12:00:00Z');
+      const resumo = await semanas.resumo(u.id);
+
+      expect(resumo.streakSemanas).toBe(1);
+      const nova = await prisma.weeklyResult.findFirstOrThrow({
+        where: { userId: u.id, semanaInicio: '2026-08-03' },
+      });
+      expect(nova.reparo).toBe(false);
     });
   });
 
