@@ -402,6 +402,15 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Gym Monkey: a API inteira e esta funcao (Fase 0, passo 5). O gateway nao
+# confere o JWT: /health e publico, e as outras rotas conferem o token do
+# Supabase Auth e se a conta esta ativa dentro da propria funcao (passo 5b).
+[functions.api]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/api/index.ts"
+import_map = "./functions/api/deno.json"
+
 [analytics]
 enabled = true
 port = 54327

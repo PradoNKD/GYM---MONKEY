@@ -4,7 +4,7 @@ type: nota
 tags: [produto, supabase, treino, gamificacao]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-11
 summary: O plano decidido em 2026-12-03 — Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (gamificação solo), nesta ordem.
 ---
 
@@ -60,7 +60,10 @@ está no Oregon e o banco em São Paulo
 3. Criar os projetos em `sa-east-1` — **o dono faz** (conta, projetos, chaves).
 4. Migrations SQL aplicadas no `dev`.
 5. Portar os services para a função `api` com Drizzle; e2e sobem o app Hono no
-   Deno contra o Postgres local.
+   Deno contra o Postgres local. **Feito no código em 2026-12-11**: todas as
+   rotas do Nest na função (sessões, semanas, conquistas, exercícios, painel do
+   supervisor e ponto antigo), mais `/auth/me`; os e2e do Nest portados, 36
+   suítes verdes. Falta medir o cold start no `dev` (depende do deploy).
 6. Front: `supabase-js` no login/cadastro/logout e `VITE_API_URL` apontando
    para a função.
 7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo

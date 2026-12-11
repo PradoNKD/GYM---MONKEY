@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, backend, auth]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-11
 summary: Todas as rotas dos controllers do NestJS — método, caminho, autenticação e o que cada uma faz, incluindo as leituras que escrevem.
 ---
 
@@ -17,6 +17,28 @@ corpo → 400) e pelo throttler `default` (30/min por IP, por rota).
 
 **Autenticação:** "JWT" = `Authorization: Bearer <token>` validado pela
 `JwtStrategy` (usuário existente e `active`). "Supervisor" = JWT + `SupervisorGuard`.
+
+> **Na Edge Function `api` (Fase 0, passo 5)** as rotas ficam iguais, com o
+> prefixo `/api` (o nome da função). O que muda:
+>
+> - `POST /auth/register` e `POST /auth/login` **saem**: o front fala direto
+>   com o Supabase Auth (`signUp` com o nome no metadata, `signInWithPassword`).
+>   O rate limit dessas duas passa a ser o do próprio Auth.
+> - **Nova:** `GET /api/auth/me` (token do Supabase) devolve
+>   `{ id, name, email, role }`, ou **403** com o aviso de conta pendente. O front
+>   chama logo depois de entrar, no lugar do `user` que vinha no login.
+> - "JWT" passa a ser o token do Supabase Auth: assinatura pelo JWKS do projeto,
+>   emissor `<SUPABASE_URL>/auth/v1`, audiência `authenticated`, e o perfil lido a
+>   cada requisição (`exigirLogin` + `exigirContaAtiva` em `api/auth.ts`).
+>   Desativar alguém continua cortando o acesso na requisição seguinte.
+> - Erros no mesmo formato do Nest (`{ statusCode, message, error }`).
+> - Validação à mão em `api/validacao.ts`, com as regras do `ValidationPipe`:
+>   campo desconhecido → 400 (`property x should not exist`), mensagens no
+>   texto do class-validator, e UUID inválido no caminho → 400 como o
+>   `ParseUUIDPipe`.
+> - Sem o throttler `default` por enquanto (decisão a tomar antes do corte).
+> - Todas as rotas abaixo já existem na função (passo 5, 2026-12-11), com os
+>   e2e do Nest portados para `supabase/functions/api/e2e/`.
 
 ## Abertas
 
