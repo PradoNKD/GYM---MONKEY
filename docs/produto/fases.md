@@ -63,7 +63,8 @@ está no Oregon e o banco em São Paulo
    Deno contra o Postgres local. **Feito no código em 2026-12-11**: todas as
    rotas do Nest na função (sessões, semanas, conquistas, exercícios, painel do
    supervisor e ponto antigo), mais `/auth/me`; os e2e do Nest portados, 36
-   suítes verdes. Falta medir o cold start no `dev` (depende do deploy).
+   suítes verdes. Publicada no `dev`: cerca de 2,2 s com a função fria e
+   50–100 ms com ela quente.
 6. Front: `supabase-js` no login/cadastro/logout e `VITE_API_URL` apontando
    para a função.
 7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo
