@@ -110,6 +110,13 @@ build pegou, e o Pages ficou no bundle antigo.
 **`cancel-in-progress`:** mergear dois PRs em sequência cancela o CI do primeiro.
 Em bump de action, esperar o run fechar antes do próximo merge.
 
+## Revisão de PR
+
+Desde 2026-12-14 todo PR passa pelo agente `revisor-de-pr`
+(`.claude/agents/revisor-de-pr.md`) antes do pedido de merge; a regra está no
+`CLAUDE.md` da raiz ([decisão](../decisoes/2026-12-14-revisor-de-pr-antes-do-merge.md)).
+Ele usa o resultado do CI do PR e só roda teste local quando o CI não cobre.
+
 ## Actions pinadas e Dependabot
 
 Todas as `uses:` estão pinadas por **SHA de 40 caracteres** com a versão em
