@@ -179,9 +179,12 @@ merge).
   mesma requisição repetida: precisa de chave única no banco + `ehConflito`, ou
   transação. Concessão de XP precisa de uma chave única que impeça **a mesma
   concessão** duas vezes (ex.: treino + motivo + alvo, com
-  `nulls not distinct` se o alvo puder ser nulo, e a série como alvo no XP por
-  série), ou o XP é derivado por agregação, sem tabela de concessões. Sem
-  nenhum dos dois: 🔴.
+  `nulls not distinct` se o alvo puder ser nulo), ou o XP é derivado por
+  agregação, sem tabela de concessões. Sem nenhum dos dois: 🔴. Atenção: o
+  `salvarSeries` apaga e regrava as séries do exercício a cada salvamento, e
+  o id da série muda; ele **não serve de alvo**. Enquanto for assim, o alvo é
+  estável (exercício + posição) ou o XP de série sai por agregação, que é o
+  caminho mais simples.
 - Várias escritas que precisam acontecer juntas vão numa transação.
 - **No front, escrita se verifica, não se repete** (`rede.ts`): só GET é
   retentado. POST/PUT/PATCH com nova tentativa automática é 🔴.
@@ -292,7 +295,8 @@ bloquear. Senão, omita a seção.
 ### 🚚 Ordem de publicação
 Só se o PR mexe em `supabase/`: o que publicar no dev, o que publicar na
 produção, e se é antes ou depois do merge. Só `frontend/`: "Só front: o merge
-publica." Sem `frontend/` nem `supabase/`: "O merge não publica nada."
+publica." Sem `frontend/`, `supabase/` nem
+`.github/workflows/deploy-pages.yml`: "O merge não publica nada."
 
 ### 🏗️ Veredito
 - **Status:** ✅ APROVADO | ⚠️ APROVADO COM RESSALVAS | ❌ PEDIR MUDANÇAS

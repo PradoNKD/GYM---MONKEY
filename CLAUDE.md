@@ -22,7 +22,10 @@ antes de pedir o merge ao dono.**
 2. Apontamento 🔴 [BLOQUEANTE]: corrija e rode o revisor de novo. Não peça
    merge com bloqueante aberto.
 3. 🟡 [IMPORTANTE]: corrija ou escreva no PR por que fica.
-4. Ao pedir o merge, mostre ao dono o veredito e os apontamentos que ficaram.
+4. Itens da seção "Problemas que já existiam" (código que o PR não criou)
+   não bloqueiam, nem com 🔴: mostre ao dono, que decide quando e onde
+   corrigir. Não corrija dentro de um PR que não tem nada a ver.
+5. Ao pedir o merge, mostre ao dono o veredito e os apontamentos que ficaram.
    O parecer só vai como comentário no PR se o dono pedir.
 
 ## Regras do dono

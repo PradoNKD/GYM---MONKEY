@@ -33,7 +33,10 @@ A Portaria MTP 671/2021 exige do REP-P registro do programa no INPI, arquivos
 AFD e AEJ assinados, comprovante ao trabalhador, espelho mensal e retenção por
 5 anos. Consequências práticas registradas:
 
-- tirar "ponto", "jornada" e "hora extra" de todo texto visível;
+- tirar "ponto", "jornada" e "hora extra" de todo texto visível — "ponto"
+  no sentido de registro de ponto (bater ponto, ponto eletrônico); os pontos
+  do ranking do [APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)
+  não são isso;
 - Termos de Uso vedando o uso para controle de jornada;
 - o export da v1.2 se chamaria "Relatório de frequência de atividade física" —
   a v1.2 foi cancelada;
