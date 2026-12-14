@@ -50,7 +50,10 @@
 
   --perigo: #d6301f;
   --perigo-borda: #f3c5be;
-  --ok: #16a34a;
+  /* --ok e o fundo do botao verde (aprovar, instalar, salvar); o texto em cima
+     dele e --texto-sobre-ok. Branco no #16a34a dava 3,3:1, abaixo do minimo. */
+  --ok: #15803d;
+  --texto-sobre-ok: #ffffff;
   --ok-texto: #15803d;
   --ok-fundo: #dcfce7;
 
@@ -125,6 +128,7 @@
     --perigo: #ff7a6a;
     --perigo-borda: #6b2a22;
     --ok: #22c55e;
+    --texto-sobre-ok: #03141a;
     --ok-texto: #4ade80;
     --ok-fundo: rgba(34, 197, 94, 0.16);
 
@@ -171,6 +175,7 @@
   --perigo: #ff7a6a;
   --perigo-borda: #6b2a22;
   --ok: #22c55e;
+  --texto-sobre-ok: #03141a;
   --ok-texto: #4ade80;
   --ok-fundo: rgba(34, 197, 94, 0.16);
 

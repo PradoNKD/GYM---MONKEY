@@ -63,6 +63,8 @@ biblioteca é em `rota.ts` — os componentes só conhecem `useAba`
   `--marca`, `--marca-texto`, `--perigo`, `--ok`...), redefinidos no escuro.
   A marca é o ciano do lobo: `#0e7490` no claro e `#22d3ee` no escuro;
   `--marca-texto` é o texto sobre ela (branco no claro, `#03141a` no escuro).
+  O botão verde segue o mesmo padrão: `--ok` de fundo e `--texto-sobre-ok` em
+  cima (branco sobre `#15803d` no claro, `#03141a` sobre `#22c55e` no escuro).
   Nenhuma regra escreve cor crua.
 - **Dois estados no botão**; "sistema" é a ausência de escolha. O botão só grava
   quando a escolha **difere** do aparelho — voltar ao tema do celular apaga a
