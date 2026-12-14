@@ -76,7 +76,9 @@ está no Oregon e o banco em São Paulo
    variáveis do Pages (`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, apagar
    `VITE_API_URL`) e merge da `fase-0/supabase` na `main`. Antes de desligar o
    Neon, **backup (dump) pelo console dele**. Render e Neon desligados só depois
-   de uma semana estável.
+   de uma semana estável. **Corte feito em 2026-12-14** (PR #25); falta o
+   primeiro supervisor na produção e, depois de uma semana, desligar Render e
+   Neon.
 
 **Riscos.** Projeto free pausa após 7 dias sem requisições (o `dev` vai pausar);
 limites de 500 MB de banco, 500 mil invocações/mês e 2 s de CPU por requisição;
