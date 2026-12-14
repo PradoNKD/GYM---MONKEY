@@ -54,7 +54,8 @@ consistência e evolução, nunca volume excessivo nem treino sem descanso.
 
 ### Ranking
 
-- **Todos os usuários**, em **temporada mensal** que zera no dia 1.
+- **Todos os usuários do grupo** (o app continua fechado, com aprovação do
+  supervisor), em **temporada mensal** que zera no dia 1.
 - **Pontos de ranking = dias ativos + missões concluídas**, com peso (ex.: dia
   ativo = 10, missão = 5). Dia ativo já é no máximo 1 treino por dia. **O XP não
   entra**: carga é digitada pela própria pessoa, e quem inflar carga sobe de
@@ -102,13 +103,15 @@ de marca pode andar em paralelo.
   mostrar quem não treinou e nunca expor o nome real.
 - A troca de marca muda ícone, manifesto do PWA, título e, se o repositório for
   renomeado, o endereço do Pages (que é o nome do repositório).
-- **Reabre o [app pessoal, não produto](2026-09-16-app-pessoal-nao-produto.md)**:
-  o dono quer "transformar a estrutura numa coisa de verdade", com ranking
-  entre todos os usuários. Falta decidir se o APEX é produto aberto ao público
-  (e se um dia é vendido) — isso muda cadastro, aprovação, termos de uso e LGPD.
+- **Continua grupo fechado** (decisão do dono, 2026-12-14): o
+  [app pessoal, não produto](2026-09-16-app-pessoal-nao-produto.md) segue
+  valendo. "Todos os usuários" do ranking são os do grupo, com cadastro
+  aprovado pelo supervisor. Se o APEX um dia virar app aberto, será um projeto
+  novo, que revê cadastro, aprovação, termos de uso e LGPD. Até lá, nenhum
+  trabalho extra de LGPD; as restrições que já existem (sem foto, sem dado
+  clínico) continuam como estão.
 - Em aberto: sequência (dias ou semanas), o que são as recompensas, o que o
-  nível dá, missões concretas, valor do bônus da meta, e o papel do supervisor
-  e da aprovação de contas num app aberto a todos.
+  nível dá, missões concretas e valor do bônus da meta.
 
 ## Relacionadas
 

@@ -25,7 +25,7 @@ para portar. Fonte: seção *Novo escopo* do [PRÓXIMOS PASSOS](../PROXIMOS-PASS
 | Histórico | Semanas `CONGELADA` antigas ficam como estão; a regra nova vale da primeira semana fechada depois do deploy |
 | Streaks | Ficam: streak de semanas, meta semanal, streak diária como recorde, marcos, mapa do ano, modo recomeço |
 | Marca | **APEX** ([2026-12-14](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)), em português |
-| Social | Ranking mensal entre todos por dias ativos e missões, com apelido e títulos ([APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)); nada de feed, chat ou grupo |
+| Social | Grupo fechado, com aprovação do supervisor. Ranking mensal entre os usuários por dias ativos e missões, com apelido e títulos ([APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)); nada de feed, chat ou grupo |
 | Foto | Continua sem foto ([restrição 3](restricoes-permanentes.md), LGPD) |
 
 ## Fase 0 — Supabase e fim do congelamento
