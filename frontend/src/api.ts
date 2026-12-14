@@ -22,12 +22,22 @@ import type {
 /**
  * A API e a Edge Function `api` do projeto Supabase. `VITE_API_URL` continua
  * valendo para apontar para outro lugar (o proxy do modo mobile, por exemplo).
+ *
+ * Vazio conta como AUSENTE (`||`, e nao `??`): no GitHub Actions uma variavel
+ * de repositorio que nao existe chega ao build como texto vazio. Com `??` o
+ * endereco virava "" e o site publicado chamava a si mesmo -- `/auth/me` no
+ * github.io, 404 em HTML. Foi o que quebrou o login logo depois do corte.
  */
-const API_URL =
-  import.meta.env.VITE_API_URL ??
-  (import.meta.env.VITE_SUPABASE_URL
-    ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api`
-    : "http://localhost:3000");
+export function urlDaApi(env: {
+  VITE_API_URL?: string;
+  VITE_SUPABASE_URL?: string;
+}): string {
+  if (env.VITE_API_URL) return env.VITE_API_URL;
+  if (env.VITE_SUPABASE_URL) return `${env.VITE_SUPABASE_URL}/functions/v1/api`;
+  return "http://localhost:3000";
+}
+
+const API_URL = urlDaApi(import.meta.env);
 
 /**
  * Erro que o servidor RESPONDEU.

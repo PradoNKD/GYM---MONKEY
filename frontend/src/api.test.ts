@@ -10,6 +10,7 @@ import {
   corrigirSessao,
   ErroDeRede,
   listarUsuarios,
+  urlDaApi,
 } from "./api";
 
 const API_URL = "http://localhost:3000";
@@ -29,6 +30,30 @@ function respostaErro(body: unknown, status = 400) {
     json: async () => body,
   } as Response;
 }
+
+describe("urlDaApi", () => {
+  const SUPABASE = "https://ref.supabase.co";
+
+  it("sem VITE_API_URL, usa a funcao api do projeto Supabase", () => {
+    expect(urlDaApi({ VITE_SUPABASE_URL: SUPABASE })).toBe(`${SUPABASE}/functions/v1/api`);
+  });
+
+  // O caso que quebrou o login depois do corte: no GitHub Actions a variavel
+  // apagada chega como texto vazio, e o site passava a chamar a si mesmo.
+  it("VITE_API_URL vazio conta como ausente", () => {
+    expect(urlDaApi({ VITE_API_URL: "", VITE_SUPABASE_URL: SUPABASE })).toBe(
+      `${SUPABASE}/functions/v1/api`,
+    );
+  });
+
+  it("VITE_API_URL preenchido manda (proxy do modo mobile)", () => {
+    expect(urlDaApi({ VITE_API_URL: "/api", VITE_SUPABASE_URL: SUPABASE })).toBe("/api");
+  });
+
+  it("sem nada, cai no backend local", () => {
+    expect(urlDaApi({ VITE_API_URL: "", VITE_SUPABASE_URL: "" })).toBe("http://localhost:3000");
+  });
+});
 
 describe("cutover para /sessions", () => {
   it("o modulo nao expoe mais as funcoes de /time-entries", async () => {
