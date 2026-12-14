@@ -31,7 +31,9 @@ antes de pedir o merge ao dono.**
 - Produção (painel do Supabase, SQL de escrita, deploy) só com o OK do dono.
   Publicar sempre no `dev` antes da produção.
 - Nunca digitar senha; nunca imprimir chave secreta ou `service_role`.
-- Nunca commitar `docs/.obsidian/`, `frontend/.env.local`, arquivos `.sql`
-  avulsos da raiz, nem o `README.md` da raiz quando só o fim de linha mudou.
+- Nunca commitar `frontend/.env.local`, arquivos `.sql` avulsos da raiz, o
+  `README.md` da raiz quando só o fim de linha mudou, nem mudanças em
+  `docs/.obsidian/` (o `app.json` e o `templates.json` versionados só mudam a
+  pedido do dono).
 - O repositório é público: nada de dado pessoal em código, teste, nota ou
   commit.

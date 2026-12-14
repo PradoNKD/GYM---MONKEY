@@ -104,8 +104,8 @@ padrão que existe (regras puras + serviços + rotas finas) é o certo aqui.
   sem tamanho máximo, texto sem tamanho máximo.
 - **Tabela nova** sem `enable row level security`: 🔴. Política que libera
   `anon` ou `authenticated` para ler tabela: 🔴 (contraria a arquitetura).
-  Função `security definer` sem `set search_path = ''` e sem `revoke execute`
-  de `public, anon, authenticated`: 🔴.
+  Função `security definer` sem `set search_path = ''` **ou** sem `revoke
+  execute` de `public, anon, authenticated`: 🔴.
 - **Segredo**: chave `service_role`/secreta no front, numa `VITE_*` ou em
   arquivo versionado: 🔴. O front só usa a chave publishable.
 - **Erro que vaza detalhe interno** para o cliente (o `tratarErro` já esconde;
@@ -115,10 +115,13 @@ padrão que existe (regras puras + serviços + rotas finas) é o certo aqui.
   1. ranking e qualquer placar mostram só quem **fez**; quem não treinou no mês
      não aparece; ninguém aparece com nome real ou e-mail, só com o
      **apelido**, e quem sair do ranking some dele;
-  2. nada de "ponto", "jornada" ou "hora extra" em texto visível;
+  2. nada de "ponto" **no sentido de registro de ponto** (bater ponto, ponto
+     eletrônico), "jornada" ou "hora extra" em texto visível. "Pontos" do
+     ranking do APEX não são isso;
   3. **zero foto, biometria e dado clínico** (peso corporal, medida, lesão,
      bioimpedância). A carga é peso levantado; o esforço 1–5 é percepção. O
-     supervisor vê frequência, nunca as anotações pessoais;
+     supervisor vê frequência, nunca as anotações pessoais (o `anotar` de
+     `servicos/sessoes.ts` ainda deixa; ver "Problemas que já existiam");
   4. **CREF**: a pessoa monta a própria ficha; o supervisor nunca prescreve
      treino para outra pessoa.
 - **Workflows** (`.github/workflows`): `uses:` pinado por SHA de 40 caracteres
@@ -146,8 +149,9 @@ Portanto:
   remover depois).
 - **Migration já aplicada nunca é editada.** A `20261203150000_schema_inicial.sql`
   está no `dev` e na produção; mudança é sempre um arquivo novo com timestamp
-  maior: 🔴 se editar. `_shared/db/schema.ts` tem de bater com as migrations
-  (há teste para isso).
+  maior: 🔴 se editar. `_shared/db/schema.ts` tem de bater com as migrations.
+  O `schema.test.ts` só compara tabelas, colunas, `NOT NULL` e enums: **tipo,
+  default, índice e unique se conferem à mão** na migration.
 - Migration destrutiva (`drop`, `alter ... type`, `not null` em coluna com
   dados) na produção precisa de plano e do OK do dono, escrito no PR.
 - Variável `VITE_*` inexistente no Actions chega como **texto vazio**, não
@@ -173,8 +177,11 @@ merge).
 - **Idempotência.** Leitura que escreve, conquista, XP, título e fechamento de
   semana não podem duplicar com duas requisições ao mesmo tempo nem com a
   mesma requisição repetida: precisa de chave única no banco + `ehConflito`, ou
-  transação. Concessão de XP sem chave única por (treino, motivo, exercício) é
-  🔴.
+  transação. Concessão de XP precisa de uma chave única que impeça **a mesma
+  concessão** duas vezes (ex.: treino + motivo + alvo, com
+  `nulls not distinct` se o alvo puder ser nulo, e a série como alvo no XP por
+  série), ou o XP é derivado por agregação, sem tabela de concessões. Sem
+  nenhum dos dois: 🔴.
 - Várias escritas que precisam acontecer juntas vão numa transação.
 - **No front, escrita se verifica, não se repete** (`rede.ts`): só GET é
   retentado. POST/PUT/PATCH com nova tentativa automática é 🔴.
@@ -187,8 +194,10 @@ merge).
 
 - A função tem **2 s de CPU por requisição** e cold start; o banco tem 500 MB;
   são 500 mil invocações por mês.
-- Consulta dentro de laço (N+1) no Drizzle, lista sem paginação (o padrão é
-  `cursor` + `limite` até 50), carregar a tabela inteira para somar em memória:
+- Consulta dentro de laço (N+1) no Drizzle; lista que **cresce sem limite com
+  o tempo** (histórico, séries, ranking) sem paginação, como o `GET /sessions`
+  faz com `cursor` + `limite` até 50 (lista curta e limitada, como as rotinas
+  da pessoa, não precisa); carregar a tabela inteira para somar em memória:
   apontar. Filtro novo em tabela que cresce pede índice na migration.
 - Ranking e XP: calcular por agregação em SQL, não buscando todas as séries de
   todo mundo a cada requisição.
@@ -216,9 +225,11 @@ merge).
 - Notas seguem `docs/como-usar-este-cofre.md`: frontmatter completo, `updated`
   em dia, tags só do vocabulário fechado, links Markdown relativos (sem
   `[[wikilink]]`).
-- Não podem entrar no PR: `docs/.obsidian/`, `frontend/.env.local`, arquivos
-  `.sql` avulsos da raiz, e o `README.md` da raiz mudando além de fim de linha:
-  🔴.
+- Não podem entrar no PR: `frontend/.env.local`, arquivos `.sql` avulsos da
+  raiz, mudanças em `docs/.obsidian/` (o `app.json` e o `templates.json`
+  versionados só mudam se o PR disser que foi a pedido do dono) e o
+  `README.md` da raiz quando **a única mudança é o fim de linha** (CRLF/LF):
+  🔴. Mudar o conteúdo do README é normal.
 - O repositório é **público**: nada de dado pessoal, e-mail ou nome de quem usa
   o app em código, teste, nota ou commit.
 - Commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -243,6 +254,11 @@ merge).
   PR.
 - 🔵 **[SUGESTÃO]**: legibilidade ou alternativa mais simples. Não impede. No
   máximo 3 por revisão.
+
+**Problema que já existia** (em código que o PR não criou) não bloqueia o PR:
+vai numa seção própria do parecer, com a severidade que teria, para o dono
+decidir quando corrigir. Só bloqueia se o PR piora o problema ou passa a
+depender dele.
 
 Cada apontamento traz `arquivo:linha`, o problema, **o porquê** (o que dá
 errado e quando) e a correção: trecho de código curto ou para onde a lógica
@@ -269,9 +285,14 @@ Responda exatamente nesta estrutura:
 
 (Sem apontamentos: uma linha dizendo o que está bem feito.)
 
+### 🧱 Problemas que já existiam
+Só se achou algum no código que o PR toca ou lê: o mesmo formato, sem
+bloquear. Senão, omita a seção.
+
 ### 🚚 Ordem de publicação
 Só se o PR mexe em `supabase/`: o que publicar no dev, o que publicar na
-produção, e se é antes ou depois do merge. Senão: "Só front: o merge publica."
+produção, e se é antes ou depois do merge. Só `frontend/`: "Só front: o merge
+publica." Sem `frontend/` nem `supabase/`: "O merge não publica nada."
 
 ### 🏗️ Veredito
 - **Status:** ✅ APROVADO | ⚠️ APROVADO COM RESSALVAS | ❌ PEDIR MUDANÇAS

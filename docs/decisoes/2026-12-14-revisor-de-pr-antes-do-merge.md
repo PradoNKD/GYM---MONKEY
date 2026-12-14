@@ -50,9 +50,9 @@ solução, as três severidades e o veredito com checklist. Mudou:
 - **Usar o prompt como veio**: a persona de Staff com DDD empurraria camadas e
   abstrações que um app de grupo fechado não precisa, e não sabe nada do que
   quebra aqui (ordem de publicação, restrições, regras do APEX).
-- **Reaproveitar o `revisor-tech-lead` do usuário**: ele é do projeto
-  *minhas-financas* (dinheiro, sync offline, Cloudflare). O nome diferente
-  evita que um encubra o outro.
+- **Reaproveitar o `revisor-tech-lead` que o dono já usa**: ele é de outro
+  projeto (dinheiro, sync offline, Cloudflare). O nome diferente evita que um
+  encubra o outro.
 - **GitHub Action com o Claude comentando em cada PR**: automático de verdade,
   mas pede uma chave de API nos secrets do repositório, custa por uso e põe
   segredo num workflow que roda código de PR. Fica para depois, se o grupo
