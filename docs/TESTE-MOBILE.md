@@ -114,7 +114,7 @@ quando o app foi instalado.
 
 ## Tema claro/escuro
 
-**Dois** estados no botão ao lado do nome GYM MONKEY: ele mostra o ícone do tema
+**Dois** estados no botão ao lado do nome APEX: ele mostra o ícone do tema
 que o toque vai aplicar.
 
 Não existe um terceiro estado "automático" na tela, e não precisa. Seguir o
@@ -134,7 +134,7 @@ Como está montado:
   sozinho. Gravar o tema resolvido ali prenderia o app num tema.
 - O tema é aplicado no `main.tsx`, **antes** do React montar — a tela de login
   já abre no tema certo e não pisca claro antes de escurecer.
-- A **tela de login é escura sempre** (vai receber um fundo com o logo). Ela usa
+- A **tela de login é escura sempre** (é a vitrine da marca, com o lobo). Ela usa
   um atributo separado (`data-tela`), com prioridade maior no CSS, pra não
   sobrescrever a escolha do usuário.
 - `color-scheme` acompanha o tema. Sem isso, o seletor de data/hora da correção
@@ -145,11 +145,11 @@ Como está montado:
 A barra de status é o ponto de atenção. No navegador ela acompanha o tema (é o
 `<meta name="theme-color">`, atualizado por JS). Já no app **instalado**, o
 Android lê o `theme_color` do manifest ao abrir — e **manifest não aceita media
-query**, o valor é fixo (`#ff4d3d`). O Chrome novo acompanha a troca do meta,
+query**, o valor é fixo (`#0e7490`, o ciano do tema claro). O Chrome novo acompanha a troca do meta,
 mas isso varia com a versão.
 
-Se no seu aparelho a barra ficar vermelha com o app escuro, o ajuste é trocar o
-`theme_color` do manifest para `#191919`. Aí ela fica escura sempre, inclusive
+Se no seu aparelho a barra ficar ciano com o app escuro, o ajuste é trocar o
+`theme_color` do manifest para `#0b0f14`. Aí ela fica escura sempre, inclusive
 no tema claro — coerente com a splash, que já é escura.
 
 Em **Android 9 ou anterior** não existe tema escuro do sistema (chegou no

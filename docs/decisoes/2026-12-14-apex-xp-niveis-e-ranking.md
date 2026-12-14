@@ -29,6 +29,8 @@ fechadas com o dono na mesma data.
   Challenge.*, mascote lobo futurista, base preto/grafite, destaque em azul
   elétrico para XP, progresso e ação; tom direto e desafiador).
 - **O app continua em português.** O inglês era só uma ideia.
+- Como isso chegou ao app (lobo, ciano no lugar do azul elétrico, slogan em
+  português): [identidade visual](2026-12-14-identidade-visual-apex.md).
 
 ### XP
 

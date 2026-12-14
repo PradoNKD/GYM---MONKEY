@@ -30,7 +30,7 @@ mexem em mais de uma aba (corrigir no Histórico muda os números do Treino).
 | **Perfil** | `PerfilScreen` | Sair e, para supervisor, Painel |
 
 Barra de abas no rodapé (`Abas.tsx`), aba ativa com `aria-current="page"`. Botão
-de tema ao lado do nome GYM MONKEY, por pedido explícito. Sair saiu do cabeçalho
+de tema ao lado do nome APEX, por pedido explícito. Sair saiu do cabeçalho
 porque ficava colado no botão mais usado do app.
 
 ## Router por hash
@@ -60,7 +60,9 @@ biblioteca é em `rota.ts` — os componentes só conhecem `useAba`
 ## Tema
 
 - Paleta em **tokens CSS** no `index.css` (`--fundo`, `--superficie`, `--texto`,
-  `--marca` `#ff4d3d`, `--perigo`, `--ok`...), redefinidos no escuro.
+  `--marca`, `--marca-texto`, `--perigo`, `--ok`...), redefinidos no escuro.
+  A marca é o ciano do lobo: `#0e7490` no claro e `#22d3ee` no escuro;
+  `--marca-texto` é o texto sobre ela (branco no claro, `#03141a` no escuro).
   Nenhuma regra escreve cor crua.
 - **Dois estados no botão**; "sistema" é a ausência de escolha. O botão só grava
   quando a escolha **difere** do aparelho — voltar ao tema do celular apaga a
@@ -69,7 +71,7 @@ biblioteca é em `rota.ts` — os componentes só conhecem `useAba`
 - Aplicado no `main.tsx` antes do React montar (sem piscar).
 - Login sempre escuro via `data-tela`, sem sobrescrever a escolha.
 - `color-scheme` acompanha (o seletor de data/hora escurece); `theme-color` da
-  barra: `#ff4d3d` no claro, `#121212` no escuro.
+  barra: `#0e7490` no claro, `#0b0f14` no escuro.
 
 ## Tipografia
 

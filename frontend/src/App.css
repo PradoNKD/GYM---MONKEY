@@ -317,6 +317,10 @@
 
 .btn {
   width: 100%;
+  /* O fundo mora junto da cor de texto calculada para ele (--marca-texto).
+     Sem isto, um .btn sem modificador de cor (o "Salvar" das series) ficava
+     com o cinza padrao do navegador. O de finalizar troca os dois. */
+  background: var(--marca);
   padding: 18px;
   font-family: var(--fonte-titulo);
   font-size: var(--txt-lg);

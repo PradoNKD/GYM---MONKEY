@@ -45,7 +45,7 @@ export function AuthScreen() {
     <main className="card">
       <div className="brand brand--entrada">
         <img
-          src={`${import.meta.env.BASE_URL}icon-192.png`}
+          src={`${import.meta.env.BASE_URL}favicon.svg`}
           alt=""
           className="mascot"
           width={96}

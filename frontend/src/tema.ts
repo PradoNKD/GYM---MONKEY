@@ -44,9 +44,8 @@ export function escolhaPara(desejado: TemaEfetivo): Tema {
 /**
  * Cor da barra de status do sistema (Android) / da barra do Safari.
  *
- * No claro fica o vermelho da marca, como sempre foi. No escuro fica a mesma
- * cor do fundo do app: barra vermelha em cima de app escuro nao parece
- * decisao, parece defeito.
+ * No claro fica o ciano da marca. No escuro fica a mesma cor do fundo do app:
+ * barra colorida em cima de app escuro nao parece decisao, parece defeito.
  */
 const COR_DA_BARRA: Record<TemaEfetivo, string> = {
   claro: "#0e7490",

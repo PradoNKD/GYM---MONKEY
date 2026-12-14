@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
         manifest: {
           name: 'APEX',
+          lang: 'pt-BR',
           short_name: 'APEX',
           description: 'Registro de treino com metas, recordes e evolução',
           // Barra de status no tema claro (o tema.ts troca em tempo real).
