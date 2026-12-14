@@ -4,7 +4,7 @@ type: nota
 tags: [produto, lgpd]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: As quatro restrições que valem para todas as versões — inatividade de terceiros, ponto eletrônico, LGPD (sem biometria nem dado clínico) e CREF.
 ---
 
@@ -17,6 +17,12 @@ Valem para todas as versões. **Não são preferência de estilo.** Fonte: seç�
 
 Qualquer placar mostra quem **fez**, jamais quem faltou. Em grupo fechado onde
 todos se conhecem, o risco não é comparação abstrata — é vergonha.
+
+**Ajustada em 2026-12-14** para o ranking do
+[APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md): quem treinou pouco
+pode aparecer embaixo, mas **quem não treinou no mês não aparece** e **ninguém
+aparece com o nome real** (só apelido escolhido pela pessoa, com opção de sair
+do ranking).
 
 No código: nada em [conquistas](../regras/conquistas.md) compara pessoas; o
 [mapa do ano](../regras/mapa-do-ano.md) não pinta ausência de alerta.

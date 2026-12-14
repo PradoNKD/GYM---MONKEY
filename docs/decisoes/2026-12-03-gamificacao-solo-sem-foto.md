@@ -2,14 +2,20 @@
 title: Gamificação solo e sem foto
 type: decisao
 tags: [gamificacao, produto, lgpd]
-status: vigente
+status: substituida
 date: 2026-12-03
+substituida_por: "[APEX — marca, XP, níveis e ranking](2026-12-14-apex-xp-niveis-e-ranking.md)"
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: A gamificação inspirada no GymRats entra só no que funciona sem grupo; ranking, feed, chat e check-in com foto ficam de fora.
 ---
 
 # Gamificação solo e sem foto
+
+> **Substituída em 2026-12-14** pela [APEX — marca, XP, níveis e
+> ranking](2026-12-14-apex-xp-niveis-e-ranking.md) no que diz respeito a
+> ranking: passa a existir um ranking mensal entre todos os usuários. **Sem
+> foto, feed, chat ou grupo continua valendo.**
 
 ## Contexto
 

@@ -5,7 +5,7 @@ tags: [produto, supabase, treino, gamificacao]
 status: estavel
 created: 2026-12-03
 updated: 2026-12-14
-summary: O plano decidido em 2026-12-03 — Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (gamificação solo), nesta ordem.
+summary: Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (APEX — XP, níveis, missões e ranking), nesta ordem.
 ---
 
 # Fases do produto
@@ -24,7 +24,8 @@ para portar. Fonte: seção *Novo escopo* do [PRÓXIMOS PASSOS](../PROXIMOS-PASS
 | Congelamento e reparo | [Saem](../decisoes/2026-12-03-fim-do-congelamento-e-reparo.md). Semana não cumprida zera a streak |
 | Histórico | Semanas `CONGELADA` antigas ficam como estão; a regra nova vale da primeira semana fechada depois do deploy |
 | Streaks | Ficam: streak de semanas, meta semanal, streak diária como recorde, marcos, mapa do ano, modo recomeço |
-| Social | [Continua pessoal](../decisoes/2026-12-03-gamificacao-solo-sem-foto.md): nada de ranking, feed ou grupo |
+| Marca | **APEX** ([2026-12-14](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)), em português |
+| Social | Ranking mensal entre todos por dias ativos e missões, com apelido e títulos ([APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)); nada de feed, chat ou grupo |
 | Foto | Continua sem foto ([restrição 3](restricoes-permanentes.md), LGPD) |
 
 ## Fase 0 — Supabase e fim do congelamento
@@ -104,13 +105,21 @@ Construída sobre a [Fase B](../regras/series-e-cargas-fase-b.md).
 A [restrição 4](restricoes-permanentes.md) (CREF) segue atendida: a pessoa monta
 a própria ficha.
 
-## Fase 2 — Gamificação solo
+## Fase 2 — APEX: XP, níveis, missões e ranking
 
-A detalhar quando a Fase 1 estiver no ar. Candidatos: pontos por treino no
-estilo *Hustle Points*, desafios com data marcada ("dezembro: 16 dias ativos"),
-recap mensal e anual, marcos ligados a carga e rotina. O teto de **1 treino
-contável por dia** continua valendo. Base:
-[GymRats — engenharia reversa](../pesquisas/gymrats-engenharia-reversa.md).
+Regras em [APEX — marca, XP, níveis e ranking](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)
+(2026-12-14). Depende da Fase 1: tipos de série, coluna anterior e recordes são
+a matéria-prima do XP. Ordem:
+
+1. **XP e níveis**: XP por treino, série de trabalho, progresso e recorde;
+   nível 1 → 2 com 1.000 XP e +500 por nível.
+2. **Missões** diárias e semanais, e **desafios mensais**.
+3. **Ranking mensal** por dias ativos + missões, com apelido e títulos (Final
+   Boss, Dinossauro, Tubarão, Águia, Hunter, Rookie, Frango).
+
+A **troca de marca** (nome, mascote, cores, ícone do PWA) pode andar em
+paralelo. O teto de **1 treino contável por dia** continua valendo. A ideia do
+*.md* de conceito do dono ainda vai ser cruzada com este plano.
 
 ## Relacionadas
 
