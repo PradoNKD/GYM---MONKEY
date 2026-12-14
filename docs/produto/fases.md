@@ -4,7 +4,7 @@ type: nota
 tags: [produto, supabase, treino, gamificacao]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-11
+updated: 2026-12-14
 summary: O plano decidido em 2026-12-03 — Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (gamificação solo), nesta ordem.
 ---
 
@@ -65,10 +65,13 @@ está no Oregon e o banco em São Paulo
    supervisor e ponto antigo), mais `/auth/me`; os e2e do Nest portados, 36
    suítes verdes. Publicada no `dev`: cerca de 2,2 s com a função fria e
    50–100 ms com ela quente.
-6. Front: `supabase-js` no login/cadastro/logout e `VITE_API_URL` apontando
-   para a função.
+6. Front: `supabase-js` no login/cadastro/logout e a API apontando para a
+   função. **Feito no código em 2026-12-14** (ver o diário do dia); falta o
+   teste com uma conta de verdade no `dev`.
 7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo
-   hash bcrypt**; depois cópia das tabelas do Neon.
+   hash bcrypt**; depois cópia das tabelas do Neon. **Em avaliação
+   (2026-12-14): começar a produção do zero**, sem migrar — o que muda está no
+   diário de 2026-12-14.
 8. Ensaio completo no `dev` com cópia de produção; corte; Render e Neon
    desligados só depois de uma semana estável.
 

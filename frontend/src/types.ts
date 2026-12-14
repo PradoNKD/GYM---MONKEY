@@ -16,12 +16,8 @@ export interface Usuario {
   role: Role;
 }
 
-export interface AuthResponse {
-  accessToken: string;
-  user: Usuario;
-}
-
 // Resposta do cadastro: a conta entra pendente de aprovacao, sem token.
+// Montada pelo AuthContext (o cadastro agora e no Supabase Auth).
 export interface RegisterResponse {
   status: "pending_approval";
   message: string;

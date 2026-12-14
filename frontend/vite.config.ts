@@ -1,3 +1,4 @@
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => {
   // service worker so registra em HTTPS quando o host nao e localhost, dai o
   // certificado autoassinado do basic-ssl. O `npm run dev` normal segue igual.
   const modoMobile = mode === 'mobile'
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
 
   return {
     base,
@@ -72,20 +74,19 @@ export default defineConfig(({ mode }) => {
     ],
     // host: true -> escuta em 0.0.0.0 pra o celular na mesma rede alcancar.
     //
-    // O proxy resolve dois problemas de uma vez. A pagina e servida em HTTPS
-    // (pro service worker registrar) e o backend local e HTTP: o navegador
-    // bloqueia essa mistura, entao o app nao conseguiria falar com a API pelo
-    // celular. Encaminhando por aqui, o telefone so fala HTTPS com o Vite, que
-    // repassa em HTTP no PC -- e, como fica tudo na mesma origem, nao ha CORS
-    // pra configurar. O `.env.mobile` aponta VITE_API_URL pra /api.
+    // O proxy mantem a API na mesma origem da pagina: o celular abre
+    // https://<ip-do-pc>:5173, origem que o CORS da funcao nao conhece. Por
+    // aqui o telefone so fala com o Vite, que repassa para a Edge Function
+    // (/api/x -> <projeto>/functions/v1/api/x). O `.env.mobile` aponta
+    // VITE_API_URL pra /api.
     server: modoMobile
       ? {
           host: true,
           proxy: {
             '/api': {
-              target: 'http://localhost:3000',
+              target: env.VITE_SUPABASE_URL,
               changeOrigin: true,
-              rewrite: (caminho) => caminho.replace(/^\/api/, ''),
+              rewrite: (caminho) => `/functions/v1${caminho}`,
             },
           },
         }
@@ -95,6 +96,13 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: './src/test/setup.ts',
       css: false,
+      // Fixo de proposito: o .env local aponta para o projeto Supabase de
+      // verdade, e teste nenhum pode falar com ele.
+      env: {
+        VITE_API_URL: 'http://localhost:3000',
+        VITE_SUPABASE_URL: '',
+        VITE_SUPABASE_ANON_KEY: '',
+      },
     },
   }
 })
