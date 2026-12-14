@@ -47,7 +47,7 @@ describe("tema", () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.tema;
-    document.head.innerHTML = '<meta name="theme-color" content="#ff4d3d" />';
+    document.head.innerHTML = '<meta name="theme-color" content="#0e7490" />';
     mockarSistema(false);
   });
 
@@ -105,17 +105,17 @@ describe("tema", () => {
 
     it("pinta a barra de status com a cor do tema efetivo", () => {
       aplicarTema("escuro");
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
 
       aplicarTema("claro");
-      expect(corDaBarra()).toBe("#ff4d3d");
+      expect(corDaBarra()).toBe("#0e7490");
     });
 
     it("em 'sistema' com aparelho escuro, a barra tambem escurece", () => {
       mockarSistema(true);
 
       expect(aplicarTema("sistema")).toBe("escuro");
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
     });
   });
 
@@ -185,7 +185,7 @@ describe("tema", () => {
       act(() => sistema.trocarPara(true));
 
       expect(result.current.efetivo).toBe("escuro");
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
     });
 
     it("com tema forcado, ignora o aparelho trocando", () => {
@@ -196,7 +196,7 @@ describe("tema", () => {
       act(() => sistema.trocarPara(true));
 
       expect(result.current.efetivo).toBe("claro");
-      expect(corDaBarra()).toBe("#ff4d3d");
+      expect(corDaBarra()).toBe("#0e7490");
     });
 
     it("solta o ouvinte do sistema ao desmontar", () => {
@@ -230,12 +230,12 @@ describe("tema", () => {
       const { unmount } = renderHook(() => useTemaEscuroFixo());
 
       expect(document.documentElement.dataset.tela).toBe("escura");
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
 
       unmount();
 
       expect(document.documentElement.dataset.tela).toBeUndefined();
-      expect(corDaBarra()).toBe("#ff4d3d");
+      expect(corDaBarra()).toBe("#0e7490");
     });
 
     it("nao apaga o tema escolhido pelo usuario", () => {
@@ -255,12 +255,12 @@ describe("tema", () => {
 
     it("devolve a barra de status pra cor do tema do usuario, nao pra vermelha fixa", () => {
       aplicarTema("escuro");
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
 
       const { unmount } = renderHook(() => useTemaEscuroFixo());
       unmount();
 
-      expect(corDaBarra()).toBe("#121212");
+      expect(corDaBarra()).toBe("#0b0f14");
     });
   });
 });

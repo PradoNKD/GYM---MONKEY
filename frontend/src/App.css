@@ -27,6 +27,18 @@
   object-fit: cover;
 }
 
+/* Tela de entrada: o lobo grande em cima do nome, e o slogan embaixo. */
+.brand--entrada {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slogan {
+  font-size: var(--txt-sm);
+  color: var(--texto-2);
+  white-space: normal;
+}
+
 .card h1 {
   font-family: var(--fonte-titulo);
   font-size: var(--txt-2xl);
@@ -305,16 +317,20 @@
 
 .btn {
   width: 100%;
+  /* O fundo mora junto da cor de texto calculada para ele (--marca-texto).
+     Sem isto, um .btn sem modificador de cor (o "Salvar" das series) ficava
+     com o cinza padrao do navegador. O de finalizar troca os dois. */
+  background: var(--marca);
   padding: 18px;
   font-family: var(--fonte-titulo);
   font-size: var(--txt-lg);
   font-weight: 400;
   border: none;
   border-radius: 999px;
-  /* Branco cru de proposito, nao token: e texto sobre preenchimento colorido
-     (vermelho da marca), que e o mesmo nos dois temas. O botao de finalizar
-     sobrescreve isso mais abaixo, porque o fundo dele inverte. */
-  color: #ffffff;
+  /* Texto sobre o preenchimento da marca: branco no claro, quase preto no
+     escuro (branco sobre o ciano claro do tema escuro nao se le). O botao de
+     finalizar sobrescreve isso mais abaixo, porque o fundo dele inverte. */
+  color: var(--marca-texto);
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: var(--tracking-rotulo);
@@ -938,7 +954,7 @@ body.com-abas .install-hint {
 }
 
 .esforco-btn--on {
-  color: var(--inverso-texto);
+  color: var(--marca-texto);
   background: var(--marca);
   border-color: var(--marca);
 }

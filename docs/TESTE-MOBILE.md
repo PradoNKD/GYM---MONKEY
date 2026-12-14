@@ -82,13 +82,12 @@ splash — ele só pinta a barra de status. Confundir os dois é o erro comum.
 
 Duas correções já aplicadas (a splash antes saía toda branca):
 
-1. **`background_color` = `#191919`** (era `#f4f4f2`, um branco-gelo — era essa
-   a "splash branca").
+1. **`background_color` escuro** (era `#f4f4f2`, um branco-gelo — era essa
+   a "splash branca"). Desde o APEX é `#070b10`, a borda do lobo.
 2. **Ícones `purpose: "maskable"`**. Sem eles o Android encaixa o ícone dentro
-   de uma placa branca. A arte original tinha ainda uma faixa clara de ~37px
-   **só no topo**, que aparecia como uma tarja branca; o gerador recorta essa
-   faixa, reduz a arte para a zona segura (80% do lado, porque o launcher
-   recorta as bordas) e compõe sobre o `#191919`.
+   de uma placa branca. O gerador reduz só o lobo para a zona segura (78% do
+   lado, porque o launcher recorta as bordas), com o fundo do desenho inteiro
+   atrás.
 
 Para regerar os ícones maskable depois de trocar a arte:
 
@@ -97,11 +96,12 @@ cd frontend
 npm run gerar-icones
 ```
 
-O script é `scripts/gerar-icone-maskable.mjs` (usa `sharp`, devDependency). Ele
-lê `public/icon-512.png` e escreve `public/icon-maskable-{192,512}.png`.
+O script é `scripts/gerar-icones.mjs` (usa `sharp`, devDependency). Ele lê o
+lobo em `public/favicon.svg` e escreve todos os PNG de `public/` (192, 512,
+maskable, apple-touch e favicon-32).
 
 > Nota de design: **resolvido em parte pelo tema escuro** (ver a seção abaixo).
-> No tema escuro a abertura ficou contínua, porque a splash já era `#191919`. No
+> No tema escuro a abertura ficou contínua, porque a splash já era escura. No
 > tema claro o "pulo" continua — e a tela de login agora é sempre escura, o que
 > encurta o salto.
 
@@ -114,7 +114,7 @@ quando o app foi instalado.
 
 ## Tema claro/escuro
 
-**Dois** estados no botão ao lado do nome GYM MONKEY: ele mostra o ícone do tema
+**Dois** estados no botão ao lado do nome APEX: ele mostra o ícone do tema
 que o toque vai aplicar.
 
 Não existe um terceiro estado "automático" na tela, e não precisa. Seguir o
@@ -134,7 +134,7 @@ Como está montado:
   sozinho. Gravar o tema resolvido ali prenderia o app num tema.
 - O tema é aplicado no `main.tsx`, **antes** do React montar — a tela de login
   já abre no tema certo e não pisca claro antes de escurecer.
-- A **tela de login é escura sempre** (vai receber um fundo com o logo). Ela usa
+- A **tela de login é escura sempre** (é a vitrine da marca, com o lobo). Ela usa
   um atributo separado (`data-tela`), com prioridade maior no CSS, pra não
   sobrescrever a escolha do usuário.
 - `color-scheme` acompanha o tema. Sem isso, o seletor de data/hora da correção
@@ -145,11 +145,11 @@ Como está montado:
 A barra de status é o ponto de atenção. No navegador ela acompanha o tema (é o
 `<meta name="theme-color">`, atualizado por JS). Já no app **instalado**, o
 Android lê o `theme_color` do manifest ao abrir — e **manifest não aceita media
-query**, o valor é fixo (`#ff4d3d`). O Chrome novo acompanha a troca do meta,
+query**, o valor é fixo (`#0e7490`, o ciano do tema claro). O Chrome novo acompanha a troca do meta,
 mas isso varia com a versão.
 
-Se no seu aparelho a barra ficar vermelha com o app escuro, o ajuste é trocar o
-`theme_color` do manifest para `#191919`. Aí ela fica escura sempre, inclusive
+Se no seu aparelho a barra ficar ciano com o app escuro, o ajuste é trocar o
+`theme_color` do manifest para `#0b0f14`. Aí ela fica escura sempre, inclusive
 no tema claro — coerente com a splash, que já é escura.
 
 Em **Android 9 ou anterior** não existe tema escuro do sistema (chegou no

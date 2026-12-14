@@ -4,8 +4,8 @@ import { ApiError } from "./api";
 import { useTemaEscuroFixo } from "./tema";
 
 export function AuthScreen() {
-  // A tela de entrada e escura sempre, independente do tema escolhido: e onde
-  // vai entrar o fundo com o logo do app.
+  // A tela de entrada e escura sempre, independente do tema escolhido: e a
+  // vitrine da marca, com o lobo do APEX.
   useTemaEscuroFixo();
 
   const { login, cadastrar, sessaoExpirada } = useAuth();
@@ -43,9 +43,16 @@ export function AuthScreen() {
 
   return (
     <main className="card">
-      <div className="brand">
-        <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="mascot" width={32} height={32} />
-        <h1>GYM MONKEY</h1>
+      <div className="brand brand--entrada">
+        <img
+          src={`${import.meta.env.BASE_URL}favicon.svg`}
+          alt=""
+          className="mascot"
+          width={96}
+          height={96}
+        />
+        <h1>APEX</h1>
+        <p className="slogan">Seus limites são o seu próximo desafio.</p>
       </div>
 
       <form className="auth-form" onSubmit={handleSubmit}>

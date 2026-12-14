@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, frontend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Telas e abas do PWA, o router por hash e por quê, o container de estado, os tokens de tema e tipografia, e o que está montado para instalação.
 ---
 
@@ -30,7 +30,7 @@ mexem em mais de uma aba (corrigir no Histórico muda os números do Treino).
 | **Perfil** | `PerfilScreen` | Sair e, para supervisor, Painel |
 
 Barra de abas no rodapé (`Abas.tsx`), aba ativa com `aria-current="page"`. Botão
-de tema ao lado do nome GYM MONKEY, por pedido explícito. Sair saiu do cabeçalho
+de tema ao lado do nome APEX, por pedido explícito. Sair saiu do cabeçalho
 porque ficava colado no botão mais usado do app.
 
 ## Router por hash
@@ -60,7 +60,9 @@ biblioteca é em `rota.ts` — os componentes só conhecem `useAba`
 ## Tema
 
 - Paleta em **tokens CSS** no `index.css` (`--fundo`, `--superficie`, `--texto`,
-  `--marca` `#ff4d3d`, `--perigo`, `--ok`...), redefinidos no escuro.
+  `--marca`, `--marca-texto`, `--perigo`, `--ok`...), redefinidos no escuro.
+  A marca é o ciano do lobo: `#0e7490` no claro e `#22d3ee` no escuro;
+  `--marca-texto` é o texto sobre ela (branco no claro, `#03141a` no escuro).
   Nenhuma regra escreve cor crua.
 - **Dois estados no botão**; "sistema" é a ausência de escolha. O botão só grava
   quando a escolha **difere** do aparelho — voltar ao tema do celular apaga a
@@ -69,7 +71,7 @@ biblioteca é em `rota.ts` — os componentes só conhecem `useAba`
 - Aplicado no `main.tsx` antes do React montar (sem piscar).
 - Login sempre escuro via `data-tela`, sem sobrescrever a escolha.
 - `color-scheme` acompanha (o seletor de data/hora escurece); `theme-color` da
-  barra: `#ff4d3d` no claro, `#121212` no escuro.
+  barra: `#0e7490` no claro, `#0b0f14` no escuro.
 
 ## Tipografia
 
@@ -88,10 +90,16 @@ mudarem no servidor, o texto mente.
 
 ## PWA
 
-- `vite-plugin-pwa` com `registerType: autoUpdate`; `background_color`
-  `#191919` (a splash do Android saía branca), ícones `maskable` gerados por
-  `npm run gerar-icones`; `theme_color` do manifest fixo em `#ff4d3d` (manifest
-  não aceita media query).
+- `vite-plugin-pwa` com `registerType: autoUpdate`; nome **APEX**;
+  `background_color` `#070b10`, a borda do lobo (a splash do Android saía
+  branca quando era claro); `theme_color` do manifest fixo em `#0e7490`, o
+  ciano do tema claro (manifest não aceita media query; o `tema.ts` troca a
+  barra para `#0b0f14` no escuro).
+- **Ícones**: o lobo do APEX é o `public/favicon.svg`, desenho vetorial. Todos
+  os PNG (192, 512, maskable, apple-touch, favicon-32) saem dele com
+  `npm run gerar-icones` (`scripts/gerar-icones.mjs`, com `sharp`). Mudou o
+  desenho, regera e commita os PNG
+  ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)).
 - Metatags `apple-mobile-web-app-*`; `InstallPrompt` ensina o caminho no Safari
   do iPhone e mostra "Instalar" onde há suporte nativo.
 - Toque e área segura: `100dvh`, `env()` nas bordas, alvos de 44px.

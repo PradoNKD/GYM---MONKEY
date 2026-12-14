@@ -9,7 +9,7 @@ import type { Usuario } from "./types";
  * e ficava a um toque de distancia do botao de treino -- num alvo pequeno, no
  * topo, em celular. Aqui ela custa dois toques, o que e o preco certo.
  *
- * O botao de tema **nao** vem pra ca: ele fica ao lado do nome GYM MONKEY por
+ * O botao de tema **nao** vem pra ca: ele fica ao lado do nome APEX por
  * pedido explicito do dono do produto, e trocar tema e algo que se faz olhando
  * a tela que se quer ver mudar.
  */

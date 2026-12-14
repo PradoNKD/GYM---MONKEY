@@ -385,7 +385,7 @@ export function PontoScreen({ onOpenAdmin }: { onOpenAdmin?: () => void }) {
             width={26}
             height={26}
           />
-          <h1>GYM MONKEY</h1>
+          <h1>APEX</h1>
           <BotaoTema />
         </div>
       </div>

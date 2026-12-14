@@ -32,9 +32,13 @@
   --texto-2: #6b6b68;
   --texto-3: #444442;
 
-  --marca: #ff4d3d;
-  --marca-forte: #e63b2c;
-  --marca-suave: #ffe6e2;
+  /* Ciano do lobo do APEX. No claro ele escurece para o texto branco do
+     botao e o texto ciano sobre o fundo passarem de 4,5:1. */
+  --marca: #0e7490;
+  --marca-forte: #155e75;
+  --marca-suave: #cffafe;
+  /* Texto sobre preenchimento da marca (botao principal, esforco marcado). */
+  --marca-texto: #ffffff;
 
   /* Superficie que contrasta com o resto: botao de finalizar treino e a
      dica de instalacao. No tema escuro ela inverte (fica clara), senao
@@ -97,20 +101,21 @@
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
 
-    --fundo: #121212;
-    --superficie: #1c1c1c;
-    --superficie-2: #232323;
-    --campo: #161616;
-    --borda: #333331;
-    --neutro: #2a2a2a;
+    --fundo: #0b0f14;
+    --superficie: #141a21;
+    --superficie-2: #1a212a;
+    --campo: #10151b;
+    --borda: #26303a;
+    --neutro: #1e262f;
 
     --texto: #f2f2f0;
     --texto-2: #a3a39f;
     --texto-3: #cfcfcb;
 
-    --marca: #ff6f5e;
-    --marca-forte: #ff8878;
-    --marca-suave: rgba(255, 111, 94, 0.16);
+    --marca: #22d3ee;
+    --marca-forte: #67e8f9;
+    --marca-suave: rgba(34, 211, 238, 0.16);
+    --marca-texto: #03141a;
 
     --inverso: #f2f2f0;
     --inverso-forte: #ffffff;
@@ -129,8 +134,7 @@
 }
 
 /* A mesma paleta escura em dois casos: por escolha explicita do usuario, e
-   nas telas que sao escuras sempre (hoje a de login, que vai receber um fundo
-   com o logo). `data-tela` vem antes na especificidade que o `:root` puro do
+   nas telas que sao escuras sempre (hoje a de login, com o lobo do APEX). `data-tela` vem antes na especificidade que o `:root` puro do
    tema claro, entao a tela de login fica escura mesmo com o tema forcado no
    claro -- e sem apagar a escolha do usuario, que continua guardada em
    `data-tema`.
@@ -143,20 +147,21 @@
 :root[data-tela="escura"] {
   color-scheme: dark;
 
-  --fundo: #121212;
-  --superficie: #1c1c1c;
-  --superficie-2: #232323;
-  --campo: #161616;
-  --borda: #333331;
-  --neutro: #2a2a2a;
+  --fundo: #0b0f14;
+  --superficie: #141a21;
+  --superficie-2: #1a212a;
+  --campo: #10151b;
+  --borda: #26303a;
+  --neutro: #1e262f;
 
   --texto: #f2f2f0;
   --texto-2: #a3a39f;
   --texto-3: #cfcfcb;
 
-  --marca: #ff6f5e;
-  --marca-forte: #ff8878;
-  --marca-suave: rgba(255, 111, 94, 0.16);
+  --marca: #22d3ee;
+  --marca-forte: #67e8f9;
+  --marca-suave: rgba(34, 211, 238, 0.16);
+  --marca-texto: #03141a;
 
   --inverso: #f2f2f0;
   --inverso-forte: #ffffff;
