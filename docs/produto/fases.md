@@ -28,6 +28,19 @@ para portar. Fonte: seção *Novo escopo* do [PRÓXIMOS PASSOS](../PROXIMOS-PASS
 | Social | Grupo fechado, com aprovação do supervisor. Ranking mensal entre os usuários por dias ativos e missões, com apelido e títulos ([APEX](../decisoes/2026-12-14-apex-xp-niveis-e-ranking.md)); nada de feed, chat ou grupo |
 | Foto | Continua sem foto ([restrição 3](restricoes-permanentes.md), LGPD) |
 
+## Reestruturação APEX — andamento
+
+Ordem confirmada com o dono em 2026-12-14
+([decisão](../decisoes/2026-12-14-ordem-da-reestruturacao-apex.md)):
+
+| # | Etapa | Situação |
+|---|---|---|
+| 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **em PR** (2026-12-14) |
+| 2 | Troca de marca para APEX | próxima |
+| 3 | Fase 1 — treinos no estilo Hevy | a fazer |
+| 4 | Fase 2 — APEX: XP e níveis → missões → ranking | a fazer |
+| — | Faxina: apagar `backend/` e o código antigo | por volta de 21/12, depois do backup do Neon |
+
 ## Fase 0 — Supabase e fim do congelamento
 
 **Por quê.** Medido em 2026-12-03: **77,7 s** no primeiro `/health` (servidor
@@ -127,4 +140,5 @@ paralelo. O teto de **1 treino contável por dia** continua valendo. A ideia do
 - [Fim do congelamento e do reparo](../decisoes/2026-12-03-fim-do-congelamento-e-reparo.md)
 - [Gamificação solo e sem foto](../decisoes/2026-12-03-gamificacao-solo-sem-foto.md)
 - [Deploy atual](../arquitetura/deploy-atual.md) — o que a Fase 0 substitui
+- [Ordem da reestruturação para o APEX](../decisoes/2026-12-14-ordem-da-reestruturacao-apex.md)
 - [Diário de 2026-12-03](../diario/2026-12-03.md)

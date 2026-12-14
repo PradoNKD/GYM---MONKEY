@@ -4,11 +4,30 @@ type: nota
 tags: [arquitetura, testes]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
-summary: Suítes do backend (Jest unitário e e2e contra Postgres) e do frontend (Vitest), como rodar, os jobs do CI, o Dependabot e a prática de mutação plantada à mão.
+updated: 2026-12-14
+summary: Suítes da função api (Deno contra Postgres), do backend Nest aposentado e do frontend (Vitest), como rodar, os jobs do CI, o Dependabot e a prática de mutação plantada à mão.
 ---
 
 # Testes e CI
+
+## Função `api` (Deno) — o que está em produção
+
+```bash
+cd supabase/functions/api
+deno task test      # ../_shared/ (regras puras e schema) + . (app e e2e)
+```
+
+- **36 suítes, 381 passos** em 2026-12-14 (Deno 2.9.8, Postgres 17 local).
+- `teste/banco.ts` apaga e recria o banco de `TEST_DATABASE_URL` (padrão
+  `gym_monkey_fn_test` no Postgres portátil), roda `teste/auth-falso.sql` e as
+  migrations de `supabase/migrations` em ordem. O schema testado é o mesmo do
+  Supabase. Recusa apagar banco sem `test` no nome.
+- O Postgres local precisa estar **pronto**: logo depois de um desligamento
+  ruim ele passa uns 40 s em recuperação e os e2e falham com *the database
+  system is starting up*. Esperar e rodar de novo.
+
+As seções sobre o backend Nest abaixo são histórico: ele saiu do CI em
+2026-12-14 e será apagado.
 
 ## Contagem em 2026-12-03
 
@@ -60,6 +79,19 @@ npm run test:ui
 
 ## CI — `.github/workflows/ci.yml`
 
+**Desde 2026-12-14** ([decisão](../decisoes/2026-12-14-ordem-da-reestruturacao-apex.md)):
+
+| Job | Passos |
+|---|---|
+| **funcao-api** | Deno 2.9.8 → `deno install --frozen` → `deno lint ../_shared/ .` → `deno check --frozen index.ts` → `deno task test`, com serviço `postgres:17` (mesmo major do Supabase) |
+| **frontend** | Node 24 → `npm ci` → `npm run lint` (oxlint) → `npm test` → `npm run build` |
+
+O `index.ts` é checado à parte porque nenhum teste o importa. `--frozen` faz o
+CI falhar se o `deno.lock` não bater com o `deno.json`.
+
+Antes de 2026-12-14 era assim (o job `backend` testava o Nest, e nada testava a
+função):
+
 Em push e pull request na `main`; `concurrency` cancela execução antiga do mesmo
 ref; `permissions: contents: read`.
 
@@ -82,8 +114,9 @@ Em bump de action, esperar o run fechar antes do próximo merge.
 
 Todas as `uses:` estão pinadas por **SHA de 40 caracteres** com a versão em
 comentário ([decisão](../decisoes/2026-08-31-actions-pinadas-por-sha.md)).
-`.github/dependabot.yml` atualiza mensalmente as actions e as dependências de
-`backend/` e `frontend/`, com grupos próprios para `@nestjs/*`,
+`.github/dependabot.yml` atualiza mensalmente as actions e as dependências do
+`frontend/` (o `backend/` saiu em 2026-12-14; a função fixa versões no
+`deno.json` e no `deno.lock`), com grupos próprios para `@nestjs/*`,
 `prisma`/`@prisma/*` e `react`/`@types/react` — **pacote que sobe de major junto
 precisa viver no mesmo grupo** (a primeira versão partiu o NestJS 12 em dois PRs
 que se anulavam).

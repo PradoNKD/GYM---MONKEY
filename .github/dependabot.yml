@@ -13,7 +13,9 @@ updates:
     commit-message:
       prefix: 'ci'
 
-  # Backend e frontend tem package.json separados, entao sao duas entradas.
+  # O backend Nest (backend/) saiu daqui em 2026-12-14: aposentado pela funcao
+  # `api` do Supabase, sem CI e com data para ser apagado. A funcao (Deno) nao
+  # tem entrada: as versoes ficam fixas no deno.json e no deno.lock.
   #
   # Os grupos NAO sao por prod/dev sozinho, e isso foi aprendido errando: a
   # primeira versao deste arquivo agrupava so por dependency-type, e o Dependabot
@@ -22,24 +24,6 @@ updates:
   # @nestjs/core@^12, cada PR sozinho era impossivel de mergear, e juntos
   # conflitavam no package-lock.json. Pacote que sobe de major junto precisa
   # viver no mesmo grupo. A ordem importa: o primeiro padrao que casa ganha.
-  - package-ecosystem: npm
-    directory: /backend
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 5
-    groups:
-      nestjs:
-        patterns:
-          - '@nestjs/*'
-      prisma:
-        patterns:
-          - 'prisma'
-          - '@prisma/*'
-      producao:
-        dependency-type: production
-      desenvolvimento:
-        dependency-type: development
-
   - package-ecosystem: npm
     directory: /frontend
     schedule:
