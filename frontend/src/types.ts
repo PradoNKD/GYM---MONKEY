@@ -96,6 +96,7 @@ export interface Sessao {
   note: string | null;
 }
 
+/** CONGELADA so existe em semana fechada antes do fim do congelamento (2026-12-03). */
 export type StatusSemana = "CUMPRIDA" | "CONGELADA" | "PERDIDA";
 
 /**
@@ -109,13 +110,10 @@ export interface MetaSemanal {
   treinos: number;
   faltam: number;
   cumprida: boolean;
+  /** Semanas seguidas batendo a meta. Semana que nao bate zera. */
   streakSemanas: number;
-  /** Congelamentos guardados: cobrem uma semana fraca sem zerar a sequencia. */
-  tokens: number;
   /** Meta nova ja escolhida, que passa a valer na semana informada. */
   metaAgendada: { meta: number; validaDe: string } | null;
-  /** Presente quando da para recuperar a sequencia perdida fazendo `exige`. */
-  reparo: { streakSalva: number; exige: number } | null;
   /** Quatro semanas ou mais sem treino: a tela troca o tom, sem cobranca. */
   recomeco: boolean;
   limites: { metaMin: number; metaMax: number };
@@ -127,7 +125,9 @@ export interface SemanaFechada {
   meta: number;
   treinos: number;
   status: StatusSemana;
+  /** Legado: so pode ser verdadeiro em semana fechada antes de 2026-12-03. */
   reparo: boolean;
+  /** Legado: so pode ser verdadeiro em semana fechada antes de 2026-12-03. */
   congelamentoUsado: boolean;
   streakDepois: number;
 }

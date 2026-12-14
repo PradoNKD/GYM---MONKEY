@@ -205,8 +205,10 @@ model SessionCorrection {
 
 enum WeekStatus {
   CUMPRIDA // bateu a meta
-  CONGELADA // nao bateu, mas gastou um congelamento: nao avanca e nao zera
-  PERDIDA // nao bateu e nao tinha congelamento: zera a streak
+  // LEGADO: nao bateu, mas gastou um congelamento (nao avancou nem zerou). O
+  // congelamento saiu em 2026-12-03; o valor fica so pelas semanas antigas.
+  CONGELADA
+  PERDIDA // nao bateu: zera a streak
 }
 
 // Configuracao da pessoa. Fica separada do resultado porque muda por vontade
@@ -249,12 +251,17 @@ model WeeklyResult {
   treinos Int
   status  WeekStatus
 
+  streakAntes  Int
+  streakDepois Int
+
+  // --- LEGADO: congelamento e reparo, removidos em 2026-12-03 ---
+  //
+  // Ficam para as semanas fechadas antes disso continuarem explicaveis linha a
+  // linha. Semana nova nao escreve nenhuma delas e fica com o default.
   reparo            Boolean @default(false)
   congelamentoUsado Boolean @default(false)
-
-  streakAntes       Int
-  streakDepois      Int
-  tokensDepois      Int
+  // Nulo = semana fechada depois do fim do congelamento ("nao se aplica").
+  tokensDepois      Int?
   // Streak guardada por uma semana PERDIDA, para o reparo da semana seguinte.
   streakSalva       Int?
   // Semanas CUMPRIDA seguidas, para ganhar congelamento a cada 4.

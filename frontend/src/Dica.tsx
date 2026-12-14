@@ -11,7 +11,7 @@ import { deslocamentoParaCaber } from "./dica-posicao";
  *
  * Serve pra conceito, nao pra rotulo. Icone que precisa de `?` pra dizer o que
  * e deveria ter texto do lado; o que o `?` resolve e a pergunta seguinte --
- * "existe congelamento, mas o que ele faz?" -- que nao cabe na tela inteira e
+ * "existe a meta, mas o que acontece se eu nao bater?" -- que nao cabe na tela e
  * nao deveria obrigar a abrir documentacao.
  *
  * A caixa sempre abre para a direita e depois e **medida** e puxada de volta se

@@ -9,7 +9,6 @@ import {
   META_MIN,
   metaValida,
   SEMANAS_DE_AUSENCIA,
-  trimestreDe,
 } from './semanas';
 import { inicioDaSemana, semanaDe, semanasEntre, somarDias } from './tempo';
 
@@ -91,17 +90,14 @@ export class SemanasService {
     });
   }
 
-  /** A linha mais recente e, sozinha, o estado atual da pessoa. */
+  /**
+   * A linha mais recente e, sozinha, o estado atual da pessoa. Vale tambem para
+   * linha antiga, de antes do fim do congelamento: uma semana CONGELADA guardou
+   * a sequencia em `streakDepois`, e e dali que a regra nova continua.
+   */
   private estadoDe(linha: WeeklyResult | null): EstadoSemanal {
     if (!linha) return ESTADO_INICIAL;
-
-    return {
-      streakSemanas: linha.streakDepois,
-      tokens: linha.tokensDepois,
-      cumpridasSeguidas: linha.cumpridasSeguidas,
-      streakSalva: linha.streakSalva,
-      ultimoReparoEm: linha.ultimoReparoEm,
-    };
+    return { streakSemanas: linha.streakDepois };
   }
 
   /** Dias distintos com treino contavel, agrupados por semana, numa consulta so. */
@@ -181,19 +177,19 @@ export class SemanasService {
       config = await this.aplicarMetaAgendada(userId, config, cursor);
 
       const { resultado, estado: novo } = fecharSemana(estado, {
-        semanaInicio: cursor,
         meta: config.meta,
         treinos: contagem.get(cursor) ?? 0,
       });
 
       try {
+        // As colunas do congelamento e do reparo ficam com o default (nulo ou
+        // falso): existem so para o historico de antes de 2026-12-03.
         await this.prisma.weeklyResult.create({
           data: {
             userId,
             semanaInicio: cursor,
             semanaFim: somarDias(cursor, 6),
             ...resultado,
-            ultimoReparoEm: resultado.reparo ? cursor : estado.ultimoReparoEm,
           },
         });
         estado = novo;
@@ -244,30 +240,14 @@ export class SemanasService {
       faltam: Math.max(0, config.meta - treinos),
       cumprida: treinos >= config.meta,
       streakSemanas: estado.streakSemanas,
-      tokens: estado.tokens,
       // A meta nova aparece como "agendada" ate a semana dela chegar.
       metaAgendada:
         config.metaPendente !== null
           ? { meta: config.metaPendente, validaDe: config.metaValidaDe }
           : null,
-      // Quando a semana passada foi PERDIDA, a tela pode oferecer o reparo em
-      // vez de so anunciar a perda.
-      reparo: this.reparoDisponivel(estado, config.meta, inicio),
       recomeco: await this.emRecomeco(userId, estado, treinos),
       limites: { metaMin: META_MIN, metaMax: META_MAX },
     };
-  }
-
-  private reparoDisponivel(estado: EstadoSemanal, meta: number, semana: string) {
-    if (estado.streakSalva === null || estado.streakSalva <= 0) return null;
-    if (
-      estado.ultimoReparoEm !== null &&
-      trimestreDe(estado.ultimoReparoEm) === trimestreDe(semana)
-    ) {
-      return null;
-    }
-
-    return { streakSalva: estado.streakSalva, exige: meta + 1 };
   }
 
   /**

@@ -12,9 +12,7 @@ function meta(over: Partial<MetaSemanal> = {}): MetaSemanal {
     faltam: 3,
     cumprida: false,
     streakSemanas: 0,
-    tokens: 2,
     metaAgendada: null,
-    reparo: null,
     recomeco: false,
     limites: { metaMin: 3, metaMax: 6 },
     ...over,
@@ -95,14 +93,22 @@ describe("MetaSemana", () => {
     });
   });
 
-  describe("sequencia e congelamentos", () => {
-    it("mostra semanas seguidas e congelamentos guardados", () => {
-      montar({ streakSemanas: 6, tokens: 1 });
+  describe("sequencia", () => {
+    it("mostra semanas seguidas", () => {
+      montar({ streakSemanas: 6 });
 
       expect(screen.getByText("6")).toBeInTheDocument();
       expect(screen.getByText("semanas seguidas")).toBeInTheDocument();
-      expect(screen.getByText("1")).toBeInTheDocument();
-      expect(screen.getByText("congelamento")).toBeInTheDocument();
+    });
+
+    // O congelamento saiu em 2026-12-03: nada de floco de neve nem estoque.
+    it("nao fala mais em congelamento", () => {
+      montar({ streakSemanas: 6 });
+
+      expect(screen.queryByText(/congelamento/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "O que e um congelamento?" }),
+      ).not.toBeInTheDocument();
     });
 
     it("usa o singular com uma semana so", () => {
@@ -124,14 +130,11 @@ describe("MetaSemana", () => {
       expect(screen.queryByText(/perdeu|faltou|voce nao/i)).not.toBeInTheDocument();
     });
 
-    it("oferece o reparo em vez de so anunciar a perda", () => {
-      montar({ reparo: { streakSalva: 7, exige: 4 } });
+    // O reparo saiu em 2026-12-03: a tela nao oferece recuperar a sequencia.
+    it("nao oferece reparo", () => {
+      montar({ streakSemanas: 0, treinos: 0 });
 
-      expect(
-        screen.getByText(
-          "Faca 4 treinos essa semana e voce recupera a sequencia de 7 semanas.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/recupera a sequencia/i)).not.toBeInTheDocument();
     });
 
     it("o recorde de dias so aparece quando existe", () => {
@@ -199,38 +202,19 @@ describe("MetaSemana", () => {
     });
   });
 
-  // Pedido do dono do produto depois de testar no celular: "eu sei o que o
-  // floco de neve faz porque desenvolvi, outras pessoas nao vao saber".
-  //
-  // ATENCAO A DESVIO: os numeros do texto (2 guardados, +1 a cada 4 semanas)
-  // sao os do servidor -- TOKENS_MAX e SEMANAS_POR_TOKEN em
-  // backend/src/sessions/semanas.ts. A API nao envia essas duas constantes,
-  // entao aqui elas estao escritas a mao. Se mudarem la, este texto mente, e
-  // este teste e o lugar onde isso aparece.
+  // Pedido do dono do produto depois de testar no celular: quem nao
+  // desenvolveu o app nao sabe o que cada numero quer dizer.
   describe("explica os conceitos quando alguem pergunta", () => {
-    it("o congelamento: o que faz, quantos da e quanto guarda", async () => {
-      montar({ tokens: 2 });
-
-      await userEvent.click(
-        screen.getByRole("button", { name: "O que e um congelamento?" }),
-      );
-
-      const dica = await screen.findByRole("tooltip");
-      expect(dica).toHaveTextContent("a sua sequencia NAO quebra");
-      expect(dica).toHaveTextContent("1 a cada 4 semanas cumpridas seguidas");
-      expect(dica).toHaveTextContent("no maximo 2");
-    });
-
-    it("as semanas seguidas: contam por semana, e descanso nao quebra", async () => {
+    it("as semanas seguidas: contam por semana, descanso nao quebra, abaixo da meta zera", async () => {
       montar({ streakSemanas: 3 });
 
       await userEvent.click(
         screen.getByRole("button", { name: "O que sao semanas seguidas?" }),
       );
 
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(
-        "descansar nao quebra nada",
-      );
+      const dica = await screen.findByRole("tooltip");
+      expect(dica).toHaveTextContent("descansar nao quebra nada");
+      expect(dica).toHaveTextContent("abaixo da meta zera a sequencia");
     });
 
     it("a meta: que a troca vale so na proxima semana", async () => {

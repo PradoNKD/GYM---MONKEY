@@ -1,4 +1,4 @@
-import { Flame, Snowflake, Target, Timer, Trophy } from "lucide-react";
+import { Flame, Target, Timer, Trophy } from "lucide-react";
 import { Dica } from "./Dica";
 import { dataDaChave, formatarMinutos } from "./calculos";
 import type { MetaSemanal } from "./types";
@@ -11,8 +11,11 @@ import type { MetaSemanal } from "./types";
  * semana -- ela comporta folga -- e a sequencia de dias vira recorde, que
  * comemora o que ja foi feito em vez de cobrar o de hoje.
  *
- * Nenhum calculo acontece aqui: meta, faltam, streak e congelamentos vem
- * prontos do servidor, no fuso da pessoa. A tela so escolhe as palavras.
+ * Nenhum calculo acontece aqui: meta, faltam e streak vem prontos do
+ * servidor, no fuso da pessoa. A tela so escolhe as palavras.
+ *
+ * Congelamento e reparo sairam em 2026-12-03 (docs/decisoes): o card nao
+ * mostra mais estoque de congelamento nem oferece recuperar a sequencia.
  */
 export function MetaSemana({
   meta,
@@ -111,16 +114,7 @@ export function MetaSemana({
           {plural(meta.streakSemanas, "semana seguida", "semanas seguidas")}
           <Dica
             rotulo="O que sao semanas seguidas?"
-            texto="Semanas em sequencia em que voce bateu a meta. Conta por SEMANA, nao por dia: descansar nao quebra nada, desde que a meta da semana feche."
-          />
-        </span>
-        <span className="meta-numero">
-          <Snowflake size={15} className="meta-icone" />
-          <strong>{meta.tokens}</strong>
-          {plural(meta.tokens, "congelamento", "congelamentos")}
-          <Dica
-            rotulo="O que e um congelamento?"
-            texto="Se voce nao bater a meta numa semana, um congelamento e gasto sozinho e a sua sequencia NAO quebra -- ela fica parada, sem subir. Voce comeca com 2, ganha mais 1 a cada 4 semanas cumpridas seguidas e pode guardar no maximo 2. Nao gasta se nao houver sequencia a proteger."
+            texto="Semanas em sequencia em que voce bateu a meta. Conta por SEMANA, nao por dia: descansar nao quebra nada, desde que a meta da semana feche. Semana que fecha abaixo da meta zera a sequencia."
           />
         </span>
         <span className="meta-numero">
@@ -129,15 +123,6 @@ export function MetaSemana({
           essa semana
         </span>
       </div>
-
-      {/* Oferece o conserto em vez de so anunciar a perda. */}
-      {meta.reparo && (
-        <p className="meta-aviso meta-aviso--reparo" role="status">
-          Faca {meta.reparo.exige} treinos essa semana e voce recupera a sequencia de{" "}
-          {meta.reparo.streakSalva}{" "}
-          {plural(meta.reparo.streakSalva, "semana", "semanas")}.
-        </p>
-      )}
 
       {meta.metaAgendada && (
         <p className="meta-aviso">

@@ -4,7 +4,7 @@ Atividades **em aberto**. Este documento existe pelo mesmo motivo do
 [HANDOFF](HANDOFF.md): vive no repositório para que um `git clone` entregue o
 contexto inteiro, sem depender de histórico de chat.
 
-Última atualização: 2026-09-10.
+Última atualização: 2026-12-03.
 
 Origem: análise de mercado de apps de academia (apps globais, mercado
 brasileiro e evidência de gamificação) cruzada com auditoria do código.
@@ -13,7 +13,135 @@ Documento visual completo:
 
 ---
 
-## Estado atual — onde paramos (2026-09-10)
+## Novo escopo — decidido em 2026-12-03
+
+Três frentes, nesta ordem: **Fase 0** (infra e limpeza de regra), **Fase 1**
+(treinos no estilo Hevy) e **Fase 2** (gamificação nova). A ordem não é estética:
+as rotinas escritas no Nest teriam de ser reescritas logo depois, e cada regra
+retirada antes da migração é uma regra a menos para portar.
+
+### Decisões do dono do produto (não re-discutir)
+
+| Tema | Decisão |
+|---|---|
+| Deploy | **Supabase híbrido**: Postgres + Auth em São Paulo, regras em Edge Functions fixadas em `sa-east-1`. Sai Render e Neon |
+| Ambiente de dev | **Dois projetos Supabase na nuvem** (`gym-monkey-dev` e `gym-monkey`), sem Docker. Testes de SQL e das funções rodam contra o Postgres local |
+| Congelamento | **Sai.** Junto sai o **reparo**. Semana não cumprida zera a streak |
+| Histórico | Semanas antigas `CONGELADA` ficam como estão; a regra nova vale da primeira semana fechada depois do deploy |
+| Streaks | **Ficam**: streak de semanas (contador principal), meta semanal, streak diária como recorde, marcos, mapa do ano, modo recomeço |
+| Social | **Continua pessoal.** Nada de ranking, feed ou grupo — a v1.3 segue cancelada |
+| Foto | **Continua sem foto** (restrição 3, LGPD) |
+
+### Engenharia reversa: o que se aproveita do GymRats
+
+O GymRats é um app de **desafios em grupo com check-in por foto**; registro de
+força só entrou em set/2026 (aba Train, ainda rasa). Para montar treino e anotar
+carga, a referência real é o **Hevy** (e o Strong). O que se copia:
+
+- **Do Hevy:** rotina → exercícios → linhas `SÉRIE | ANTERIOR | KG | REPS | ✓`,
+  tipo de série, descanso automático ao marcar ✓, aviso de PR durante o treino,
+  cabeçalho com duração/séries/volume, salvar treino como rotina.
+- **Do GymRats, filtrado para uso solo:** pontuação por treino (*Hustle Points*),
+  desafios com início e fim, recap mensal/anual, o "flame" semanal (que já temos
+  como streak de semanas). Ficam de fora ranking, times, feed, chat e foto.
+
+### Fase 0 — Supabase e fim do congelamento
+
+**Por quê.** Medido em 2026-12-03 no `/health` (um único `SELECT 1`): **77,7 s**
+na primeira chamada (servidor dormindo) e **~400 ms** acordado. O Render não tem
+região na América do Sul, e o banco está em São Paulo, então cada consulta vai do
+Oregon a São Paulo e volta.
+
+**Arquitetura.**
+
+- **Banco:** Postgres do Supabase em `sa-east-1`. Schema em
+  `supabase/migrations` (SQL), partindo do schema atual do Prisma. `User` vira
+  `profiles`, com `id` referenciando `auth.users(id)`.
+- **Auth:** Supabase Auth com e-mail e senha. O front usa `supabase-js`, que
+  renova o token (1 h) sozinho — na prática a sessão longa de hoje continua.
+  *Confirm email* **desligado**: o SMTP padrão do Supabase só entrega para a
+  equipe do projeto, e a aprovação pelo supervisor (`active`) já é o portão.
+  Política de senha (8+, letra e número) configurada no painel; o rate limit do
+  login passa a ser o do próprio Auth.
+- **API:** **uma** Edge Function `api` (Hono) com as mesmas rotas de hoje. Não
+  dá para trocar por leituras diretas com RLS nesta fase, porque várias leituras
+  **escrevem**: `GET /sessions` fecha sessões abandonadas, fecha semanas de forma
+  preguiçosa e avalia conquistas. Mesmas rotas = `api.ts` do front quase igual.
+  Leitura direta via RLS fica como otimização posterior, rota por rota.
+- **Acesso ao banco nas funções:** Prisma não roda no Deno de forma suportada.
+  Os services são reescritos com **Drizzle** (schema introspectado do banco),
+  via pooler de transação (porta 6543, `prepare: false`).
+- **RLS ligado em todas as tabelas, sem política para `anon`**: o navegador não
+  lê tabela nenhuma direto nesta fase; só a função, com papel próprio.
+- **Regras puras** (`semanas.ts`, `conquistas.ts`, `regras.ts`, `tempo.ts`,
+  `mapa.ts`, `registro.ts`, `exercicios.ts`) migram quase sem mudança para
+  `supabase/functions/_shared/`, e os testes unitários delas vão junto.
+
+**Passos.**
+
+1. Remover congelamento e reparo no backend atual (máquina de estados em
+   `semanas.ts`, `semanas.service.ts`, `conquistas.ts`) e no front
+   (`MetaSemana`, `Dica`, `types.ts`), com testes. Pode subir para produção
+   antes da migração. `CONGELADA` continua no enum para o histórico; as colunas
+   `tokensDepois`, `streakSalva`, `ultimoReparoEm`, `reparo`,
+   `congelamentoUsado` e `cumpridasSeguidas` deixam de ser escritas.
+2. Instalar Deno (portátil, como o Node 24) e a CLI do Supabase.
+3. Criar os projetos `gym-monkey-dev` e `gym-monkey` em `sa-east-1` (**o dono
+   faz**: conta, projetos e chaves).
+4. Escrever as migrations SQL e aplicá-las no `dev`.
+5. Portar os services para a Edge Function `api` com Drizzle. Os testes e2e
+   passam a subir o app Hono no Deno contra o Postgres local, com o verificador
+   de JWT injetado.
+6. Front: `supabase-js` no login/cadastro/logout, token do Supabase no header
+   das chamadas, `VITE_API_URL` apontando para a função.
+7. Script de migração de dados: usuários para o Auth com
+   `admin.createUser({ id, email, password_hash })` — **mantendo o mesmo UUID**,
+   para nenhuma chave estrangeira precisar ser remapeada, e **o mesmo hash
+   bcrypt**, para ninguém trocar de senha. Depois, cópia das tabelas do Neon.
+8. Ensaio completo no `dev` com uma cópia dos dados de produção; corte em
+   produção; Render e Neon desligados só depois de uma semana estável.
+
+**Riscos conhecidos.**
+
+- **Pausa por inatividade:** projeto free pausa após **7 dias** sem requisições.
+  Com uso diário não acontece; o `dev` vai pausar entre rodadas de trabalho, e
+  basta reativar no painel.
+- **Limites free:** 500 MB de banco, 500 mil invocações de função por mês,
+  2 s de CPU por requisição. Folga grande para o uso atual.
+- **Edge Function cold start:** ~42 ms médios segundo o próprio Supabase (jul/2025).
+  Medir no `dev` antes do corte.
+
+### Fase 1 — Treinos no estilo Hevy
+
+Construída sobre a Fase B (catálogo que se monta sozinho, séries com carga em
+gramas, "última vez", gráfico de progressão).
+
+1. **Rotinas (fichas):** nome, exercícios em ordem, meta de séries × reps
+   (carga opcional). Criar do zero ou **salvar um treino feito como rotina**.
+2. **Começar pela rotina:** é o check-in. A tela abre com as séries montadas,
+   a coluna **ANTERIOR** preenchida e um ✓ por série.
+3. **Tipo de série:** aquecimento, normal, drop, falha. Aquecimento fica fora
+   de volume e recordes.
+4. **Descanso automático** ao marcar ✓, tempo configurável por exercício.
+   Limitação do PWA: no iPhone não há vibração nem aviso confiável com a tela
+   bloqueada; o cronômetro funciona com o app aberto.
+5. **Recordes por exercício** com aviso durante o treino: maior carga, 1RM
+   estimado (Epley) e maior volume — reaproveitando `Achievement` (`RECORDE`).
+6. **Resumo ao finalizar:** duração, séries, volume e PRs. É o comprovante
+   compartilhável que estava pendente da v1.1.
+
+Restrição 4 (CREF) continua atendida: a pessoa monta a própria ficha.
+
+### Fase 2 — Gamificação nova (solo)
+
+A detalhar quando a Fase 1 estiver no ar. Candidatos: pontos por treino no
+estilo *Hustle Points*, desafios com data marcada ("dezembro: 16 dias ativos"),
+recap mensal e anual, marcos novos ligados a carga e rotina. Teto anti-inflação
+de 1 treino contável por dia continua valendo.
+
+---
+
+## Estado anterior (2026-09-10)
 
 ### Cold start resolvido, e uma correção de registro
 
@@ -1416,9 +1544,10 @@ dos ERPs, guerra perdida); avaliação física e bioimpedância (dado sensível)
 
 - **Ambição do projeto** — pessoal, portfólio ou SaaS. Decidir até a v1.3.
 - **Cold start do Render.** No plano free o backend dorme após 15 min e o
-  primeiro acesso leva 30–60s. Isso briga diretamente com engajamento: o app
-  que se quer abrir na porta da academia é o que mais sofre. Resolver antes da
-  v1.4.
+  primeiro acesso leva 30–60s (77,7 s medidos em 2026-12-03). Isso briga
+  diretamente com engajamento: o app que se quer abrir na porta da academia é o
+  que mais sofre. **Resolvido pela Fase 0** (migração para o Supabase) — ver
+  [Novo escopo](#novo-escopo--decidido-em-2026-12-03).
 - **Provedor de e-mail transacional** — necessário na v1.2.
 - **Renomear "registro de ponto"?** Está no README, no `TimeEntry` e na
   descrição do pacote. A troca é barata hoje e fica mais cara a cada versão.

@@ -167,7 +167,9 @@ export class ConquistasService {
     const porCodigo = new Map(gravadas.map((a) => [a.code, a]));
 
     return {
-      marcos: MARCOS.map((m) => {
+      // Marco legado so aparece para quem o tem: mostrar como "a conquistar"
+      // algo que ninguem mais consegue seria uma meta impossivel.
+      marcos: MARCOS.filter((m) => !m.legado || porCodigo.has(m.code)).map((m) => {
         const gravada = porCodigo.get(m.code);
         return {
           code: m.code,

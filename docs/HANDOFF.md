@@ -4,7 +4,7 @@ Documento pra retomar o trabalho de qualquer máquina. Vive no repositório de
 propósito: `git clone` já te entrega tudo isto, sem depender de nenhuma outra
 ferramenta.
 
-Última atualização: 2026-09-02.
+Última atualização: 2026-12-03.
 
 ---
 
@@ -35,6 +35,12 @@ commit; `database` é um `SELECT 1` de verdade, então 503 com `"down"` signific
 API de pé sem conseguir falar com o Neon.
 
 ### O que está em aberto agora
+
+**2026-12-03: novo escopo decidido.** Migração para o **Supabase** (Fase 0, que
+também remove congelamento e reparo), depois **rotinas e treino ao vivo** no
+estilo Hevy (Fase 1) e uma **gamificação solo nova** (Fase 2). Decisões, ordem
+e plano em [PROXIMOS-PASSOS](PROXIMOS-PASSOS.md#novo-escopo--decidido-em-2026-12-03).
+O que segue abaixo é o histórico até setembro.
 
 A **v1.1 — navegação por abas** está **entregue e em produção** desde
 2026-09-02: três abas no rodapé (**Treino / Histórico / Perfil**), router

@@ -14,9 +14,10 @@ import { inicioDaSemana, semanasEntre, somarDias } from './tempo';
 // 2. Nada pune. Nao existe marco de "voce faltou" nem contagem regressiva.
 // 3. Zero dado clinico ou corporal (LGPD art. 11): nada de peso, medida ou
 //    carga. So frequencia e constancia.
-// 4. Voltar vale tanto quanto nunca ter parado -- dai REPAROU e RECOMECOU.
-//    Um catalogo que so premia a sequencia perfeita diz a quem falhou que nao
-//    ha mais nada a ganhar, que e exatamente quando a pessoa desiste.
+// 4. Voltar vale tanto quanto nunca ter parado -- dai RECOMECOU (e, ate o fim
+//    do reparo em 2026-12-03, REPAROU). Um catalogo que so premia a sequencia
+//    perfeita diz a quem falhou que nao ha mais nada a ganhar, que e
+//    exatamente quando a pessoa desiste.
 
 /** O retrato do qual toda conquista e deduzida. */
 export type EstatisticasDoUsuario = {
@@ -32,7 +33,7 @@ export type EstatisticasDoUsuario = {
   melhorStreakDias: number;
   /** Maior numero de dias treinados numa mesma semana. */
   melhorSemana: number;
-  /** A pessoa ja usou o reparo com sucesso. */
+  /** A pessoa usou o reparo com sucesso, antes de ele sair (2026-12-03). */
   reparou: boolean;
   /** A pessoa ja voltou depois de quatro ou mais semanas sem treinar. */
   recomecou: boolean;
@@ -104,6 +105,11 @@ export type DefinicaoDeMarco = {
   /** Para a barra de progresso do proximo marco. */
   alvo: number;
   progresso: (e: EstatisticasDoUsuario) => number;
+  /**
+   * Marco de uma mecanica que saiu do app. Quem ja conquistou continua vendo;
+   * ninguem mais o recebe como "proximo", nem o ve na lista sem ter.
+   */
+  legado?: true;
 };
 
 export type DefinicaoDeRecorde = {
@@ -219,12 +225,15 @@ export const MARCOS: DefinicaoDeMarco[] = [
     progresso: (e) => e.totalMinutos,
   },
   {
-    // Voltar e o comportamento mais dificil e o que o produto mais quer.
+    // LEGADO: o reparo saiu em 2026-12-03. Continua no catalogo para quem o
+    // conquistou nao perder a conquista -- e, como `reparou` vem das semanas
+    // ja fechadas, so pode ser alcancado por historico anterior a essa data.
     code: 'REPAROU',
     nome: 'De volta ao trilho',
     descricao: 'Perdeu uma semana e recuperou a sequência na seguinte.',
     alvo: 1,
     progresso: (e) => (e.reparou ? 1 : 0),
+    legado: true,
   },
   {
     code: 'RECOMECOU',
@@ -296,7 +305,7 @@ export function proximoMarco(
   e: EstatisticasDoUsuario,
   conquistados: Set<string>,
 ): { code: string; nome: string; progresso: number; alvo: number } | null {
-  const pendente = MARCOS.find((m) => !conquistados.has(m.code));
+  const pendente = MARCOS.find((m) => !m.legado && !conquistados.has(m.code));
   if (!pendente) return null;
 
   return {

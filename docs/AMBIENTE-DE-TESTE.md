@@ -9,7 +9,8 @@ dois se combinam: este documento cria os dados, aquele expõe a tela no aparelho
 ## Por que existe
 
 Os cenários que mais importam são os difíceis de produzir clicando: sequência de
-várias semanas, congelamento gasto, reparo disponível, modo recomeço. Nenhum
+várias semanas, semana perdida, histórico da regra antiga (congelamento e
+reparo, removidos em 2026-12-03), modo recomeço. Nenhum
 deles se alcança em um dia de uso, e **testar só o caminho feliz é quase não
 testar**. O script monta todos eles de uma vez.
 
@@ -44,8 +45,8 @@ Senha de todas: **`teste1234`**
 | Conta | O que ela exercita |
 |---|---|
 | `ana@teste.local` | Caminho comum: 3 semanas seguidas, 2/3 nesta semana, treinos com registro preenchido e um sem nada |
-| `bruno@teste.local` | Semana passada **CONGELADA**: a sequência não avançou nem zerou, e sobrou 1 congelamento |
-| `carla@teste.local` | Semana passada **PERDIDA** com os dois congelamentos já gastos: mostra o aviso de reparo |
+| `bruno@teste.local` | Semana passada **PERDIDA** depois de duas cumpridas: a sequência zerou, sem congelamento nem aviso de reparo |
+| `carla@teste.local` | **Histórico da regra antiga**: uma semana `CONGELADA` já fechada no meio, 3 semanas seguidas, e o marco legado "De volta ao trilho" (`REPAROU`) |
 | `diego@teste.local` | Quatro semanas sem treinar: **modo recomeço**, que precisa aparecer sem nenhuma cobrança |
 | `elis@teste.local` | Conta nova, tudo zerado: o estado vazio de todas as telas |
 | `felipe@teste.local` | Meta 6, mais sessões `SHORT` e `AUTO_CLOSED` no histórico com o aviso de "não conta" |
@@ -82,13 +83,16 @@ Um passe curto que cobre o que costuma quebrar:
    registro abre sozinho e destacado. Marcar dois tipos, esforço, salvar, e
    conferir se aparece no histórico. Reabrir e editar tem de funcionar quantas
    vezes quiser, **sem** gastar a correção (o lápis continua lá).
-3. **Carla** — o aviso de reparo aparece dizendo quantos treinos recuperam a
-   sequência.
-4. **Diego** — o texto é de recomeço, e não pode haver nada dizendo o que ele
+3. **Bruno** — a sequência está em 0 e a home não fala em congelamento nem em
+   recuperar a sequência.
+4. **Carla** — a sequência continua da semana congelada antiga (3 semanas), e o
+   marco "De volta ao trilho" aparece conquistado na lista. Uma conta sem ele
+   (a Ana) **não** pode ver esse marco na lista.
+5. **Diego** — o texto é de recomeço, e não pode haver nada dizendo o que ele
    perdeu.
-5. **Felipe** — as sessões que não contam aparecem com o aviso, e a meta é 6.
-6. **Gabi** — o painel abre; corrigir o treino de outra pessoa funciona.
-7. **Tema claro/escuro** em pelo menos uma dessas telas.
+6. **Felipe** — as sessões que não contam aparecem com o aviso, e a meta é 6.
+7. **Gabi** — o painel abre; corrigir o treino de outra pessoa funciona.
+8. **Tema claro/escuro** em pelo menos uma dessas telas.
 
 ## Ambiente compartilhado (staging)
 
