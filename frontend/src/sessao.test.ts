@@ -2,61 +2,43 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   avisarSessaoExpirada,
   registrarAvisoDeExpiracao,
-  tokenExpirado,
+  registrarFonteDoToken,
+  tokenDeAgora,
 } from "./sessao";
 
-/** Monta um JWT de mentira: so o meio (payload) importa para o `exp`. */
-function tokenCom(payload: Record<string, unknown>): string {
-  const meio = btoa(JSON.stringify(payload))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  return `cabecalho.${meio}.assinatura`;
-}
+afterEach(() => {
+  registrarAvisoDeExpiracao(null);
+  registrarFonteDoToken(null);
+});
 
-const AGORA = new Date("2026-09-10T12:00:00Z").getTime();
-const emSegundos = (ms: number) => Math.floor(ms / 1000);
+describe("tokenDeAgora", () => {
+  it("pergunta a quem se registrou", async () => {
+    registrarFonteDoToken(async () => "token-renovado");
 
-afterEach(() => registrarAvisoDeExpiracao(null));
-
-describe("tokenExpirado", () => {
-  it("token com prazo no futuro nao esta expirado", () => {
-    const daqui1h = tokenCom({ exp: emSegundos(AGORA) + 3600 });
-
-    expect(tokenExpirado(daqui1h, AGORA)).toBe(false);
+    expect(await tokenDeAgora()).toBe("token-renovado");
   });
 
-  it("token com prazo no passado esta expirado", () => {
-    const ha1h = tokenCom({ exp: emSegundos(AGORA) - 3600 });
-
-    expect(tokenExpirado(ha1h, AGORA)).toBe(true);
+  it("sem ninguem registrado, responde null (quem chamou usa o que tem)", async () => {
+    expect(await tokenDeAgora()).toBeNull();
   });
 
-  it("le `exp` em segundos, nao em milissegundos", () => {
-    // O erro classico: comparar `exp` direto com Date.now(). Um exp valido
-    // (~1.7 bilhao) pareceria estar la nos anos 1970 em milissegundos, e TODO
-    // token seria dado como expirado -- expulsando todo mundo.
-    const daqui10s = tokenCom({ exp: emSegundos(AGORA) + 10 });
+  it("fonte que falha NAO derruba a requisicao: responde null", async () => {
+    // Ex.: o supabase-js sem rede ao tentar renovar. O servidor decide com o
+    // token antigo; se ele estiver vencido, o caminho do 401 ja esta tratado.
+    registrarFonteDoToken(async () => {
+      throw new Error("sem rede");
+    });
 
-    expect(tokenExpirado(daqui10s, AGORA)).toBe(false);
+    expect(await tokenDeAgora()).toBeNull();
   });
 
-  // Na duvida o servidor decide: ele e a autoridade, e um erro de leitura aqui
-  // nao pode expulsar quem esta logado. No pior caso passa uma requisicao que
-  // volta 401, e esse caminho ja esta tratado.
-  it.each([
-    ["formato que nao e JWT", "isso-nao-e-um-token"],
-    ["base64 quebrado", "cabecalho.$$$nao-e-base64$$$.assinatura"],
-    ["payload sem campo exp", tokenCom({ sub: "u1" })],
-    ["exp que nao e numero", tokenCom({ exp: "amanha" })],
-    ["string vazia", ""],
-  ])("%s: NAO expulsa, deixa o servidor decidir", (_caso, token) => {
-    expect(tokenExpirado(token, AGORA)).toBe(false);
-  });
+  it("cancelar o registro para de perguntar", async () => {
+    const fonte = vi.fn(async () => "x");
+    registrarFonteDoToken(fonte);
+    registrarFonteDoToken(null);
 
-  it("o instante exato do vencimento ja conta como expirado", () => {
-    const agoraMesmo = tokenCom({ exp: emSegundos(AGORA) });
-
-    expect(tokenExpirado(agoraMesmo, AGORA)).toBe(true);
+    expect(await tokenDeAgora()).toBeNull();
+    expect(fonte).not.toHaveBeenCalled();
   });
 });
 

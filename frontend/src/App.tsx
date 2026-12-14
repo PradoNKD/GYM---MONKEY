@@ -7,9 +7,13 @@ import { InstallPrompt } from "./InstallPrompt";
 import { PontoScreen } from "./PontoScreen";
 
 function AppContent() {
-  const { token, user } = useAuth();
+  const { token, user, pronto } = useAuth();
   const [view, setView] = useState<"ponto" | "admin">("ponto");
 
+  // Enquanto le a sessao guardada (fracao de segundo, ou a renovacao do token
+  // se ele venceu), nao mostra nada: mostrar o login e trocar logo depois pela
+  // tela principal pareceria que o app esqueceu a pessoa.
+  if (!pronto) return null;
   if (!token) return <AuthScreen />;
 
   const ehSupervisor = user?.role === "SUPERVISOR";

@@ -4,7 +4,7 @@ type: nota
 tags: [produto, supabase, treino, gamificacao]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: O plano decidido em 2026-12-03 — Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (gamificação solo), nesta ordem.
 ---
 
@@ -60,13 +60,23 @@ está no Oregon e o banco em São Paulo
 3. Criar os projetos em `sa-east-1` — **o dono faz** (conta, projetos, chaves).
 4. Migrations SQL aplicadas no `dev`.
 5. Portar os services para a função `api` com Drizzle; e2e sobem o app Hono no
-   Deno contra o Postgres local.
-6. Front: `supabase-js` no login/cadastro/logout e `VITE_API_URL` apontando
-   para a função.
-7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo
-   hash bcrypt**; depois cópia das tabelas do Neon.
-8. Ensaio completo no `dev` com cópia de produção; corte; Render e Neon
-   desligados só depois de uma semana estável.
+   Deno contra o Postgres local. **Feito no código em 2026-12-11**: todas as
+   rotas do Nest na função (sessões, semanas, conquistas, exercícios, painel do
+   supervisor e ponto antigo), mais `/auth/me`; os e2e do Nest portados, 36
+   suítes verdes. Publicada no `dev`: cerca de 2,2 s com a função fria e
+   50–100 ms com ela quente.
+6. Front: `supabase-js` no login/cadastro/logout e a API apontando para a
+   função. **Feito em 2026-12-14** (ver o diário do dia), com o teste de ponta
+   a ponta no `dev` usando uma conta de verdade.
+7. ~~Migração de dados do Neon.~~ **Cancelado em 2026-12-14: a produção começa
+   do zero**, sem copiar usuários nem histórico (ver o diário do dia). Quem usa
+   hoje cria conta de novo; a primeira conta vira supervisor por SQL, feito
+   pelo dono.
+8. Corte: migrations e função `api` na produção, `config push` da produção,
+   variáveis do Pages (`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, apagar
+   `VITE_API_URL`) e merge da `fase-0/supabase` na `main`. Antes de desligar o
+   Neon, **backup (dump) pelo console dele**. Render e Neon desligados só depois
+   de uma semana estável.
 
 **Riscos.** Projeto free pausa após 7 dias sem requisições (o `dev` vai pausar);
 limites de 500 MB de banco, 500 mil invocações/mês e 2 s de CPU por requisição;

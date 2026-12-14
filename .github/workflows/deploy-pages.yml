@@ -1,8 +1,9 @@
 name: Deploy frontend (GitHub Pages)
 
 # Publica o frontend no GitHub Pages a cada push na main que mexa no frontend.
-# O backend NAO e publicado aqui - ele roda no Render (deploy automatico do
-# proprio Render a partir do GitHub).
+# A API NAO e publicada aqui: e a Edge Function `api` do Supabase
+# (`supabase functions deploy api`). Ate o corte da Fase 0, o Nest no Render
+# segue no ar a partir da main.
 on:
   push:
     branches: [main]
@@ -41,20 +42,26 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # A URL da API (Render) e obrigatoria: sem ela o build cairia no fallback
-      # http://localhost:3000 e o site publicado nao falaria com backend nenhum.
-      # Defina em Settings > Secrets and variables > Actions > Variables:
-      #   VITE_API_URL = https://<seu-servico>.onrender.com
+      # O projeto Supabase de PRODUCAO e obrigatorio: sem ele o site publicado
+      # nao consegue entrar nem falar com a API (a Edge Function `api`, cuja URL
+      # sai de VITE_SUPABASE_URL). Defina em Settings > Secrets and variables >
+      # Actions > Variables:
+      #   VITE_SUPABASE_URL      = https://<ref-de-producao>.supabase.co
+      #   VITE_SUPABASE_ANON_KEY = a chave publishable do projeto (publica)
+      # VITE_API_URL ficou opcional: so para apontar a API para outro lugar. A
+      # que existia (Render) tem de ser APAGADA no corte, senao o site mandaria
+      # o token do Supabase para o Nest.
       # O valor chega por 'env', e nao interpolado no corpo do script: '${{ }}'
       # e substituido como TEXTO antes de o shell existir, entao um valor com
       # aspas ou ';' viraria comando. Como variavel de ambiente ele e dado.
-      - name: Confere VITE_API_URL
+      - name: Confere as variaveis do Supabase
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$VITE_API_URL" ]; then
-            echo "::error::A variavel de repositorio VITE_API_URL nao esta definida."
-            echo "Defina em Settings > Secrets and variables > Actions > Variables com a URL do backend no Render."
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltam as variaveis de repositorio VITE_SUPABASE_URL e/ou VITE_SUPABASE_ANON_KEY."
+            echo "Defina em Settings > Secrets and variables > Actions > Variables com o projeto Supabase de producao."
             exit 1
           fi
 
@@ -66,6 +73,8 @@ jobs:
           # Subcaminho do Pages (nome do repositorio). No runner Linux nao ha a
           # conversao de path do Git Bash, entao o valor vai limpo.
           VITE_BASE: /GYM---MONKEY/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: npm run build
 

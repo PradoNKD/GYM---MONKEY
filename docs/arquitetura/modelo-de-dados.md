@@ -41,7 +41,8 @@ erDiagram
   ([autenticação](../regras/autenticacao-e-aprovacao.md)).
 - Timestamps em UTC, agregação no `timezone`. Trocar de fuso esticaria a semana,
   então a alteração seria só do supervisor — **não há rota para isso**.
-- Na Fase 0 vira `profiles`, com `id` referenciando `auth.users(id)`.
+- Na Fase 0 vira `profiles`, com `id` referenciando `auth.users(id)` (ver
+  [No Supabase](#no-supabase)).
 
 ## TimeEntry (legado)
 
@@ -152,6 +153,27 @@ pronta, a porta não.
 
 Todas aditivas desde a v0.9 (a última só relaxa um `NOT NULL`); aplicadas em produção pelo `npm run release`
 (`prisma migrate deploy`) no start do Render.
+
+## No Supabase
+
+Na Fase 0 o schema passa a viver em `supabase/migrations/` (SQL puro). A
+primeira, `20261203150000_schema_inicial`, é o estado final das migrations
+acima, com estas mudanças:
+
+| O quê | Como fica | Por quê |
+|---|---|---|
+| `User` | Vira `profiles`; `id` **é** o `auth.users.id` (`ON DELETE CASCADE`); sem `passwordHash` | A senha mora no Supabase Auth; excluir o usuário do Auth apaga tudo da pessoa |
+| Cadastro | Gatilho em `auth.users` cria o perfil (`USER`, inativo) e o vínculo ao grupo padrão | Do metadata só se lê o nome: papel e aprovação nunca vêm de quem se cadastra |
+| Ids | `uuid` de verdade (eram `TEXT` com UUID) | `profiles.id` precisa casar com `auth.users.id`; a migração copia os mesmos valores |
+| Instantes | `timestamptz(3)` (eram `timestamp(3)` em UTC) | Mesma precisão do `Date` do JS; a migração de dados lê os valores antigos como UTC |
+| `updatedAt` | Preenchido por gatilho | Era o `@updatedAt` do Prisma, feito no cliente |
+| Índice parcial | `WorkoutSession_um_aberto_por_usuario` agora está no schema | No Prisma só existia na migration |
+| Índices redundantes | Saíram `WeeklyResult(userId, semanaInicio)` comum, `Achievement(userId)` e `Exercise(userId)` | Os índices únicos compostos já começam pelas mesmas colunas |
+| RLS | Ligado em todas as tabelas, sem política | O navegador não lê tabela direto nesta fase; só a Edge Function |
+
+Os nomes das demais tabelas e colunas não mudaram (continuam entre aspas, em
+camelCase), para a migração de dados ser uma cópia direta. Datas de calendário
+(`dayKey`, `semanaInicio`...) seguem `TEXT` `YYYY-MM-DD`.
 
 ## Relacionadas
 

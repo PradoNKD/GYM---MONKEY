@@ -50,6 +50,11 @@ vi.mock("./api", async () => {
     anotarSessao: vi.fn(),
     buscarMapa: vi.fn(),
     marcarConquistasVistas: vi.fn(),
+    // Com um treino aberto, a aba Treino monta o registro de series, que busca
+    // os exercicios. Sem estes falsos a busca ia a rede de verdade, falhava e o
+    // alerta dela aparecia ou nao conforme a corrida -- teste intermitente.
+    buscarExercicios: vi.fn().mockResolvedValue({ exercicios: [] }),
+    buscarExerciciosDoTreino: vi.fn().mockResolvedValue({ exercicios: [] }),
   };
 });
 

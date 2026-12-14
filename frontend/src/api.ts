@@ -1,7 +1,6 @@
 import { ErroDeRede } from "./rede";
-import { avisarSessaoExpirada } from "./sessao";
+import { avisarSessaoExpirada, tokenDeAgora } from "./sessao";
 import type {
-  AuthResponse,
   CatalogoDeConquistas,
   CatalogoDeExercicios,
   Correcao,
@@ -12,15 +11,23 @@ import type {
   MapaDoAno,
   MetaSemanal,
   PaginaSessoes,
-  RegisterResponse,
   RegistroTreinoEntrada,
   Role,
   SemanaFechada,
   Sessao,
+  Usuario,
   UsuarioAdmin,
 } from "./types";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+/**
+ * A API e a Edge Function `api` do projeto Supabase. `VITE_API_URL` continua
+ * valendo para apontar para outro lugar (o proxy do modo mobile, por exemplo).
+ */
+const API_URL =
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.VITE_SUPABASE_URL
+    ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/api`
+    : "http://localhost:3000");
 
 /**
  * Erro que o servidor RESPONDEU.
@@ -45,7 +52,13 @@ async function request<T>(
   path: string,
   options: RequestInit & { token?: string } = {},
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token: tokenDaTela, headers, ...rest } = options;
+
+  // Quem chama passa o token que tem no estado; o que vai na requisicao e o de
+  // AGORA, renovado se o guardado ja venceu (o do Supabase vale 1h). Sem isso,
+  // abrir o app depois de uma hora mandaria um token vencido e o 401 derrubaria
+  // a sessao de quem ainda estava logado.
+  const token = tokenDaTela ? ((await tokenDeAgora()) ?? tokenDaTela) : undefined;
 
   let response: Response;
   try {
@@ -69,9 +82,9 @@ async function request<T>(
   if (!response.ok) {
     // 401 numa rota que mandou cracha = o cracha foi recusado, e a sessao caiu.
     //
-    // O `token &&` nao e detalhe: sem ele, o 401 de "e-mail ou senha
-    // invalidos" -- que vem do proprio login, sem cracha nenhum -- dispararia
-    // "sua sessao expirou" para quem nunca esteve logado.
+    // O `token &&` fica de guarda: uma chamada sem cracha que volte 401 nao e
+    // sessao que expirou. (Era o caso do login no Nest; o login agora e no
+    // Supabase Auth e nao passa por aqui.)
     if (response.status === 401 && token) {
       avisarSessaoExpirada();
     }
@@ -97,22 +110,15 @@ async function request<T>(
 // classifica a falha (ErroDeRede contra ApiError com status) e deixa quem chamou
 // decidir. Ver rede.ts e o `carregar` do PontoScreen.
 
-export function registrar(data: {
-  name: string;
-  email: string;
-  password: string;
-}) {
-  return request<RegisterResponse>("/auth/register", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
+// Login e cadastro sairam daqui: vao direto ao Supabase Auth (autenticacao.ts).
 
-export function entrar(data: { email: string; password: string }) {
-  return request<AuthResponse>("/auth/login", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
+/**
+ * Quem e a pessoa do token: nome e papel. O Nest devolvia isso no login; agora
+ * e esta chamada, logo depois de entrar. Conta ainda nao aprovada recebe 403
+ * com o aviso de pendente.
+ */
+export function buscarEu(token: string) {
+  return request<Usuario>("/auth/me", { token });
 }
 
 // --- Sessoes de treino ---

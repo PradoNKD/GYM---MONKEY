@@ -2,26 +2,33 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { AuthChangeEvent } from "@supabase/supabase-js";
 import { AuthProvider, useAuth } from "./AuthContext";
-import { avisarSessaoExpirada } from "./sessao";
+import { avisarSessaoExpirada, tokenDeAgora } from "./sessao";
+
+// O Supabase Auth fica de fora: este modulo e o unico que fala com ele.
+vi.mock("./autenticacao", () => ({
+  MENSAGEM_CADASTRO: "Conta criada! Aguarde aprovacao.",
+  entrarComSenha: vi.fn(),
+  criarConta: vi.fn(),
+  sair: vi.fn(),
+  tokenAtual: vi.fn(),
+  aoMudarSessao: vi.fn(),
+}));
 
 vi.mock("./api", async () => {
   const real = await vi.importActual<typeof import("./api")>("./api");
-  return {
-    ...real,
-    entrar: vi.fn(),
-    registrar: vi.fn(),
-  };
+  return { ...real, buscarEu: vi.fn() };
 });
 
-const { entrar, registrar, ApiError } = await import("./api");
+const auth = await import("./autenticacao");
+const { buscarEu, ApiError } = await import("./api");
 
-const STORAGE_KEY = "gym-monkey.auth";
+const CHAVE_USUARIO = "gym-monkey.usuario";
 
-/** JWT de mentira: so o payload importa para o prazo. */
-function tokenQueVence(emSegundosAPartirDeAgora: number): string {
-  const exp = Math.floor(Date.now() / 1000) + emSegundosAPartirDeAgora;
-  const meio = btoa(JSON.stringify({ sub: "user-1", exp }))
+/** JWT de mentira: so o `sub` do payload importa aqui. */
+function tokenDe(sub: string, marca = "a"): string {
+  const meio = btoa(JSON.stringify({ sub, marca }))
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
   return `cabecalho.${meio}.assinatura`;
@@ -34,15 +41,22 @@ const usuario = {
   role: "USER" as const,
 };
 
+const TOKEN = tokenDe("user-1");
+
+/** Captura o callback que o provider registra no Auth, para simular eventos. */
+let eventoDoAuth: (evento: AuthChangeEvent, token: string | null) => void = () => {};
+
 function Sonda() {
-  const { token, user, login, cadastrar, logout, sessaoExpirada } = useAuth();
+  const { token, user, pronto, login, cadastrar, logout, sessaoExpirada } = useAuth();
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   // O AuthScreen real envolve login/cadastrar em try/catch; a sonda faz o
   // mesmo para que uma rejeicao esperada nao vire unhandled rejection.
   const capturando = (acao: () => Promise<unknown>) => async () => {
     try {
-      await acao();
+      const r = await acao();
+      if (r && typeof r === "object" && "message" in r) setAviso(String(r.message));
     } catch (error) {
       setErro((error as Error).message);
     }
@@ -50,9 +64,11 @@ function Sonda() {
 
   return (
     <div>
+      <span data-testid="pronto">{pronto ? "sim" : "nao"}</span>
       <span data-testid="token">{token ?? "sem-token"}</span>
       <span data-testid="user">{user?.name ?? "sem-user"}</span>
       <span data-testid="erro">{erro ?? "sem-erro"}</span>
+      <span data-testid="aviso">{aviso ?? "sem-aviso"}</span>
       <span data-testid="expirada">{sessaoExpirada ? "sim" : "nao"}</span>
       <button onClick={capturando(() => login("fulano@example.com", "senha1234"))}>
         entrar
@@ -67,18 +83,26 @@ function Sonda() {
   );
 }
 
-function renderizar() {
-  return render(
+async function renderizar() {
+  render(
     <AuthProvider>
       <Sonda />
     </AuthProvider>,
   );
+  await waitFor(() => expect(screen.getByTestId("pronto")).toHaveTextContent("sim"));
 }
 
 describe("AuthContext", () => {
   beforeEach(() => {
-    vi.mocked(entrar).mockReset();
-    vi.mocked(registrar).mockReset();
+    vi.mocked(auth.entrarComSenha).mockReset();
+    vi.mocked(auth.criarConta).mockReset().mockResolvedValue(undefined);
+    vi.mocked(auth.sair).mockReset().mockResolvedValue(undefined);
+    vi.mocked(auth.tokenAtual).mockReset().mockResolvedValue(null);
+    vi.mocked(auth.aoMudarSessao).mockReset().mockImplementation((cb) => {
+      eventoDoAuth = cb;
+      return () => {};
+    });
+    vi.mocked(buscarEu).mockReset();
     localStorage.clear();
   });
 
@@ -87,112 +111,184 @@ describe("AuthContext", () => {
   });
 
   describe("estado inicial", () => {
-    it("comeca sem sessao quando o localStorage esta vazio", () => {
-      renderizar();
+    it("sem sessao guardada, abre deslogado", async () => {
+      await renderizar();
 
       expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
       expect(screen.getByTestId("user")).toHaveTextContent("sem-user");
     });
 
-    it("restaura a sessao salva no localStorage", () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: "token-salvo", user: usuario }),
+    it("so fica pronto depois de ler a sessao (o app nao pisca o login)", async () => {
+      let liberar: (t: string | null) => void = () => {};
+      vi.mocked(auth.tokenAtual).mockImplementation(
+        () => new Promise((resolve) => { liberar = resolve; }),
+      );
+      render(
+        <AuthProvider>
+          <Sonda />
+        </AuthProvider>,
       );
 
-      renderizar();
+      expect(screen.getByTestId("pronto")).toHaveTextContent("nao");
 
-      expect(screen.getByTestId("token")).toHaveTextContent("token-salvo");
+      await act(async () => liberar(null));
+      expect(screen.getByTestId("pronto")).toHaveTextContent("sim");
+    });
+
+    it("restaura a sessao guardada sem chamar o servidor", async () => {
+      // Abrir o app nao pode depender da API acordada: nome e papel ficam
+      // guardados desde o login.
+      vi.mocked(auth.tokenAtual).mockResolvedValue(TOKEN);
+      localStorage.setItem(CHAVE_USUARIO, JSON.stringify(usuario));
+
+      await renderizar();
+
+      expect(screen.getByTestId("token")).toHaveTextContent(TOKEN);
       expect(screen.getByTestId("user")).toHaveTextContent("Fulano");
+      expect(buscarEu).not.toHaveBeenCalled();
     });
 
-    it("ignora json corrompido no localStorage em vez de quebrar a tela", () => {
-      localStorage.setItem(STORAGE_KEY, "{isso-nao-e-json");
+    it("usuario guardado de OUTRA conta nao vale: pergunta ao servidor quem e", async () => {
+      vi.mocked(auth.tokenAtual).mockResolvedValue(tokenDe("user-2"));
+      localStorage.setItem(CHAVE_USUARIO, JSON.stringify(usuario));
+      vi.mocked(buscarEu).mockResolvedValue({ ...usuario, id: "user-2", name: "Beltrano" });
 
-      renderizar();
+      await renderizar();
+
+      expect(screen.getByTestId("user")).toHaveTextContent("Beltrano");
+    });
+
+    it("sessao guardada que o servidor recusa abre no login e encerra a sessao", async () => {
+      vi.mocked(auth.tokenAtual).mockResolvedValue(TOKEN);
+      vi.mocked(buscarEu).mockRejectedValue(new ApiError("Conta pendente", 403));
+
+      await renderizar();
+
+      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+      expect(auth.sair).toHaveBeenCalled();
+    });
+
+    it("apaga o que o Nest guardava (gym-monkey.auth)", async () => {
+      localStorage.setItem("gym-monkey.auth", JSON.stringify({ token: "velho", user: usuario }));
+
+      await renderizar();
+
+      expect(localStorage.getItem("gym-monkey.auth")).toBeNull();
+      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+    });
+
+    it("Supabase nao configurado nao quebra a tela: abre no login", async () => {
+      vi.mocked(auth.tokenAtual).mockRejectedValue(new Error("Faltam VITE_SUPABASE_URL"));
+
+      await renderizar();
 
       expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
     });
 
-    it("nao le a chave antiga gyn-monkey.auth", () => {
-      localStorage.setItem(
-        "gyn-monkey.auth",
-        JSON.stringify({ token: "token-antigo", user: usuario }),
-      );
+    it("registra a fonte do token para a camada de api", async () => {
+      vi.mocked(auth.tokenAtual).mockResolvedValue(TOKEN);
+      await renderizar();
 
-      renderizar();
-
-      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+      expect(await tokenDeAgora()).toBe(TOKEN);
     });
   });
 
   describe("login", () => {
-    it("guarda token e usuario no estado e no localStorage", async () => {
-      vi.mocked(entrar).mockResolvedValue({ accessToken: "token-novo", user: usuario });
-      renderizar();
+    it("entra, busca quem e a pessoa e guarda nome e papel", async () => {
+      vi.mocked(auth.entrarComSenha).mockResolvedValue(TOKEN);
+      vi.mocked(buscarEu).mockResolvedValue(usuario);
+      await renderizar();
 
       await userEvent.click(screen.getByText("entrar"));
 
-      await waitFor(() => {
-        expect(screen.getByTestId("token")).toHaveTextContent("token-novo");
-      });
+      await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent(TOKEN));
+      expect(auth.entrarComSenha).toHaveBeenCalledWith("fulano@example.com", "senha1234");
       expect(screen.getByTestId("user")).toHaveTextContent("Fulano");
-      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({
-        token: "token-novo",
-        user: usuario,
-      });
+      expect(JSON.parse(localStorage.getItem(CHAVE_USUARIO)!)).toEqual(usuario);
     });
 
-    it("repassa o erro da API e nao cria sessao", async () => {
-      vi.mocked(entrar).mockRejectedValue(new ApiError("E-mail ou senha invalidos"));
-      renderizar();
+    it("repassa o erro do Auth e nao cria sessao", async () => {
+      vi.mocked(auth.entrarComSenha).mockRejectedValue(new ApiError("E-mail ou senha invalidos", 401));
+      await renderizar();
 
       await userEvent.click(screen.getByText("entrar"));
 
-      await waitFor(() => {
-        expect(screen.getByTestId("erro")).toHaveTextContent(
-          "E-mail ou senha invalidos",
-        );
-      });
+      await waitFor(() =>
+        expect(screen.getByTestId("erro")).toHaveTextContent("E-mail ou senha invalidos"),
+      );
       expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(CHAVE_USUARIO)).toBeNull();
+    });
+
+    it("conta pendente: mostra o aviso e nao deixa sessao pela metade", async () => {
+      // A senha esta certa, entao o Auth abre sessao; quem barra e a API.
+      vi.mocked(auth.entrarComSenha).mockResolvedValue(TOKEN);
+      vi.mocked(buscarEu).mockRejectedValue(
+        new ApiError("Sua conta ainda nao foi liberada. Aguarde a aprovacao de um supervisor.", 403),
+      );
+      await renderizar();
+
+      await userEvent.click(screen.getByText("entrar"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("erro")).toHaveTextContent("Sua conta ainda nao foi liberada"),
+      );
+      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+      expect(auth.sair).toHaveBeenCalled();
     });
   });
 
   describe("cadastro", () => {
-    it("NAO loga apos criar a conta (fica pendente de aprovacao)", async () => {
-      vi.mocked(registrar).mockResolvedValue({
-        status: "pending_approval",
-        message: "Conta criada! Aguarde aprovacao.",
-      });
-      renderizar();
+    it("cria a conta, NAO loga e devolve o aviso de aprovacao", async () => {
+      await renderizar();
 
       await userEvent.click(screen.getByText("cadastrar"));
 
-      // registrar foi chamado, mas nenhuma sessao foi criada.
-      await waitFor(() => {
-        expect(vi.mocked(registrar)).toHaveBeenCalled();
-      });
+      await waitFor(() =>
+        expect(screen.getByTestId("aviso")).toHaveTextContent("Aguarde aprovacao"),
+      );
+      expect(auth.criarConta).toHaveBeenCalledWith("Fulano", "fulano@example.com", "senha1234");
       expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it("repassa o erro do cadastro (e-mail em uso, senha fraca)", async () => {
+      vi.mocked(auth.criarConta).mockRejectedValue(
+        new ApiError("Ja existe um usuario com este e-mail", 409),
+      );
+      await renderizar();
+
+      await userEvent.click(screen.getByText("cadastrar"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("erro")).toHaveTextContent("Ja existe um usuario"),
+      );
+    });
+
+    it("a sessao que o cadastro abre e descarta NAO vira sessao expirada", async () => {
+      vi.mocked(auth.criarConta).mockImplementation(async () => {
+        eventoDoAuth("SIGNED_OUT", null);
+      });
+      await renderizar();
+
+      await userEvent.click(screen.getByText("cadastrar"));
+
+      await waitFor(() => expect(screen.getByTestId("aviso")).not.toHaveTextContent("sem-aviso"));
+      expect(screen.getByTestId("expirada")).toHaveTextContent("nao");
     });
   });
 
   describe("logout", () => {
-    it("limpa o estado e remove a sessao do localStorage", async () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: "token-salvo", user: usuario }),
-      );
-      renderizar();
-      expect(screen.getByTestId("token")).toHaveTextContent("token-salvo");
+    it("limpa o estado, apaga o usuario guardado e encerra a sessao no Auth", async () => {
+      vi.mocked(auth.tokenAtual).mockResolvedValue(TOKEN);
+      localStorage.setItem(CHAVE_USUARIO, JSON.stringify(usuario));
+      await renderizar();
+      expect(screen.getByTestId("token")).toHaveTextContent(TOKEN);
 
       await userEvent.click(screen.getByText("sair"));
 
-      await waitFor(() => {
-        expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
-      });
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+      expect(localStorage.getItem(CHAVE_USUARIO)).toBeNull();
+      expect(auth.sair).toHaveBeenCalled();
     });
   });
 
@@ -208,59 +304,53 @@ describe("AuthContext", () => {
       spy.mockRestore();
     });
   });
+
   describe("sessao expirada", () => {
-    it("token vencido no localStorage nao vira estado logado", () => {
-      // Sem isto o app abriria "logado", sairia pedindo dado e so descobriria
-      // a verdade pelo 401 -- com o servidor dormindo, mais de um minuto de
-      // espera para chegar numa tela de login que podia aparecer na hora.
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: tokenQueVence(-60), user: usuario }),
-      );
-
-      renderizar();
-
-      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
-      // E limpa o que nao serve mais: deixar o cracha vencido guardado so
-      // adiaria a mesma descoberta para a proxima abertura.
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-    });
-
-    it("token ainda valido no localStorage e restaurado normalmente", () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: tokenQueVence(3600), user: usuario }),
-      );
-
-      renderizar();
-
+    async function logado() {
+      vi.mocked(auth.tokenAtual).mockResolvedValue(TOKEN);
+      localStorage.setItem(CHAVE_USUARIO, JSON.stringify(usuario));
+      await renderizar();
       expect(screen.getByTestId("user")).toHaveTextContent("Fulano");
-    });
+    }
 
     it("401 do servidor derruba a sessao e diz por que", async () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: tokenQueVence(3600), user: usuario }),
-      );
-      renderizar();
-      expect(screen.getByTestId("user")).toHaveTextContent("Fulano");
+      await logado();
 
       // O que a camada de api dispara ao receber 401 numa rota com cracha.
       act(() => avisarSessaoExpirada());
 
       expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
       expect(screen.getByTestId("expirada")).toHaveTextContent("sim");
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(CHAVE_USUARIO)).toBeNull();
+      expect(auth.sair).toHaveBeenCalled();
+    });
+
+    it("o Auth encerrando a sessao sozinho (refresh recusado) tambem derruba", async () => {
+      await logado();
+
+      act(() => eventoDoAuth("SIGNED_OUT", null));
+
+      expect(screen.getByTestId("token")).toHaveTextContent("sem-token");
+      expect(screen.getByTestId("expirada")).toHaveTextContent("sim");
+    });
+
+    it("token renovado pelo Auth substitui o antigo, sem sair", async () => {
+      await logado();
+      const renovado = tokenDe("user-1", "b");
+
+      act(() => eventoDoAuth("TOKEN_REFRESHED", renovado));
+
+      expect(screen.getByTestId("token")).toHaveTextContent(renovado);
+      expect(screen.getByTestId("expirada")).toHaveTextContent("nao");
     });
 
     it("sair por vontade propria NAO conta como sessao expirada", async () => {
       // Dizer "sua sessao expirou" para quem acabou de tocar em Sair inverte a
       // causa: sugere que o app derrubou a pessoa, quando foi ela que saiu.
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ token: tokenQueVence(3600), user: usuario }),
-      );
-      renderizar();
+      await logado();
+      vi.mocked(auth.sair).mockImplementation(async () => {
+        eventoDoAuth("SIGNED_OUT", null);
+      });
 
       await userEvent.click(screen.getByText("sair"));
 
@@ -268,15 +358,21 @@ describe("AuthContext", () => {
       expect(screen.getByTestId("expirada")).toHaveTextContent("nao");
     });
 
+    it("401 sem ninguem logado nao inventa sessao expirada", async () => {
+      await renderizar();
+
+      act(() => avisarSessaoExpirada());
+
+      expect(screen.getByTestId("expirada")).toHaveTextContent("nao");
+    });
+
     it("entrar de novo apaga o aviso de expirada", async () => {
-      vi.mocked(entrar).mockResolvedValue({
-        accessToken: "token-novo",
-        user: usuario,
-      });
-      renderizar();
+      await logado();
       act(() => avisarSessaoExpirada());
       expect(screen.getByTestId("expirada")).toHaveTextContent("sim");
 
+      vi.mocked(auth.entrarComSenha).mockResolvedValue(TOKEN);
+      vi.mocked(buscarEu).mockResolvedValue(usuario);
       await userEvent.click(screen.getByText("entrar"));
 
       await waitFor(() =>

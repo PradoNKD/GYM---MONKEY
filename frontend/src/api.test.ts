@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { registrarAvisoDeExpiracao } from "./sessao";
+import { registrarAvisoDeExpiracao, registrarFonteDoToken } from "./sessao";
 import {
+  alterarMeta,
   alternarTreino,
   ApiError,
   atualizarUsuario,
+  buscarEu,
   buscarSessoes,
   corrigirSessao,
-  entrar,
   ErroDeRede,
   listarUsuarios,
-  registrar,
 } from "./api";
 
 const API_URL = "http://localhost:3000";
@@ -57,32 +57,59 @@ describe("api", () => {
   });
 
   describe("montagem da requisicao", () => {
-    it("envia Content-Type json e o corpo serializado no registro", async () => {
-      fetchMock.mockResolvedValue(respostaOk({ accessToken: "t", user: {} }));
+    it("envia Content-Type json e o corpo serializado", async () => {
+      fetchMock.mockResolvedValue(respostaOk({ meta: 4, metaAgendada: null }));
 
-      await registrar({ name: "Fulano", email: "f@example.com", password: "senha1234" });
+      await alterarMeta("meu-token", 4);
 
       expect(fetchMock).toHaveBeenCalledWith(
-        `${API_URL}/auth/register`,
+        `${API_URL}/sessions/meta`,
         expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({
-            name: "Fulano",
-            email: "f@example.com",
-            password: "senha1234",
-          }),
+          method: "PUT",
+          body: JSON.stringify({ meta: 4 }),
           headers: expect.objectContaining({ "Content-Type": "application/json" }),
         }),
       );
     });
 
-    it("nao envia header Authorization quando nao ha token", async () => {
-      fetchMock.mockResolvedValue(respostaOk({ accessToken: "t", user: {} }));
+    it("buscarEu: GET /auth/me com Bearer (nome e papel vem daqui, nao do login)", async () => {
+      fetchMock.mockResolvedValue(respostaOk({ id: "u1", name: "F", email: "f@x", role: "USER" }));
 
-      await entrar({ email: "f@example.com", password: "senha1234" });
+      const eu = await buscarEu("meu-token");
 
-      const headers = fetchMock.mock.calls[0][1].headers;
-      expect(headers).not.toHaveProperty("Authorization");
+      expect(eu.name).toBe("F");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${API_URL}/auth/me`,
+        expect.objectContaining({
+          headers: expect.objectContaining({ Authorization: "Bearer meu-token" }),
+        }),
+      );
+    });
+
+    it("manda o token de AGORA (renovado), e nao o que a tela guardou", async () => {
+      // O token do Supabase vale 1h. Abrir o app depois disso mandaria um
+      // token vencido; a fonte registrada devolve o renovado.
+      registrarFonteDoToken(async () => "token-renovado");
+      fetchMock.mockResolvedValue(respostaOk({ itens: [] }));
+
+      await buscarSessoes("token-velho");
+
+      expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
+        Authorization: "Bearer token-renovado",
+      });
+      registrarFonteDoToken(null);
+    });
+
+    it("sem fonte registrada (ou fonte sem sessao), usa o token que recebeu", async () => {
+      registrarFonteDoToken(async () => null);
+      fetchMock.mockResolvedValue(respostaOk({ itens: [] }));
+
+      await buscarSessoes("meu-token");
+
+      expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
+        Authorization: "Bearer meu-token",
+      });
+      registrarFonteDoToken(null);
     });
 
     it("envia Bearer token nas rotas autenticadas", async () => {
@@ -200,19 +227,16 @@ describe("api", () => {
       // (502/503/504) de "o servidor pensou e disse nao" (4xx). Sem ele, so
       // restaria adivinhar pelo texto da mensagem.
       fetchMock.mockResolvedValue(
-        respostaErro({ message: "E-mail ou senha invalidos" }, 401),
+        respostaErro({ message: "A meta tem de ser de 3 a 6 treinos por semana" }, 400),
       );
 
-      const erro = await entrar({
-        email: "f@example.com",
-        password: "errada",
-      }).catch((e: unknown) => e);
+      const erro = await alterarMeta("token", 9).catch((e: unknown) => e);
 
       expect(erro).toBeInstanceOf(ApiError);
       expect((erro as InstanceType<typeof ApiError>).message).toBe(
-        "E-mail ou senha invalidos",
+        "A meta tem de ser de 3 a 6 treinos por semana",
       );
-      expect((erro as InstanceType<typeof ApiError>).status).toBe(401);
+      expect((erro as InstanceType<typeof ApiError>).status).toBe(400);
     });
 
     it("junta com virgula quando o servidor devolve lista de mensagens", async () => {
@@ -220,18 +244,16 @@ describe("api", () => {
         respostaErro(
           {
             message: [
-              "A senha deve ter no minimo 8 caracteres",
-              "email must be an email",
+              "meta must not be greater than 6",
+              "property extra should not exist",
             ],
           },
           400,
         ),
       );
 
-      await expect(
-        registrar({ name: "F", email: "invalido", password: "a1" }),
-      ).rejects.toThrow(
-        "A senha deve ter no minimo 8 caracteres, email must be an email",
+      await expect(alterarMeta("token", 9)).rejects.toThrow(
+        "meta must not be greater than 6, property extra should not exist",
       );
     });
 
@@ -300,19 +322,6 @@ describe("aviso de sessao expirada", () => {
     await buscarSessoes("token-vencido").catch(() => {});
 
     expect(avisado).toHaveBeenCalledTimes(1);
-  });
-
-  it("401 do LOGIN nao avisa: nao havia sessao para expirar", async () => {
-    // Este e o caso que quebraria feio. "E-mail ou senha invalidos" volta 401,
-    // e sem a checagem de cracha a tela de login passaria a exibir "sua sessao
-    // expirou" para quem so errou a senha -- e nunca esteve logado.
-    fetchMock.mockResolvedValue(
-      respostaErro({ message: "E-mail ou senha invalidos" }, 401),
-    );
-
-    await entrar({ email: "f@example.com", password: "errada" }).catch(() => {});
-
-    expect(avisado).not.toHaveBeenCalled();
   });
 
   it("outros erros com cracha nao mexem na sessao", async () => {

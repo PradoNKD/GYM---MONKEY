@@ -5,7 +5,7 @@ tags: [infra, deploy, supabase, auth, backend]
 status: vigente
 date: 2026-12-03
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Sair de Render (Oregon) + Neon para Supabase em São Paulo — Postgres, Auth e uma Edge Function com as rotas de hoje.
 ---
 
@@ -32,7 +32,9 @@ saem depois de uma semana estável.
   transação (6543, `prepare: false`).
 - Regras puras (`semanas.ts`, `conquistas.ts`, `regras.ts`, `tempo.ts`, ...)
   migram quase como estão, com os testes.
-- Usuários importados no Auth com o **mesmo UUID** e o **mesmo hash bcrypt**.
+- ~~Usuários importados no Auth com o **mesmo UUID** e o **mesmo hash
+  bcrypt**.~~ **Revisto em 2026-12-14:** a produção começa do zero, sem migrar
+  usuários nem histórico do Neon ([diário](../diario/2026-12-14.md)).
 - *Confirm email* desligado: o SMTP padrão do Supabase só entrega para a
   equipe do projeto, e a aprovação do supervisor (`active`) já é o portão.
 - Dev em **dois projetos na nuvem** (`gym-monkey-dev`, `gym-monkey`), sem
