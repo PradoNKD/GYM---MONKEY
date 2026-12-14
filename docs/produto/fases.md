@@ -66,8 +66,8 @@ está no Oregon e o banco em São Paulo
    suítes verdes. Publicada no `dev`: cerca de 2,2 s com a função fria e
    50–100 ms com ela quente.
 6. Front: `supabase-js` no login/cadastro/logout e a API apontando para a
-   função. **Feito no código em 2026-12-14** (ver o diário do dia); falta o
-   teste com uma conta de verdade no `dev`.
+   função. **Feito em 2026-12-14** (ver o diário do dia), com o teste de ponta
+   a ponta no `dev` usando uma conta de verdade.
 7. ~~Migração de dados do Neon.~~ **Cancelado em 2026-12-14: a produção começa
    do zero**, sem copiar usuários nem histórico (ver o diário do dia). Quem usa
    hoje cria conta de novo; a primeira conta vira supervisor por SQL, feito
