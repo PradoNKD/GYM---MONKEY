@@ -4,7 +4,7 @@ type: regra
 tags: [regra, auth, backend, frontend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Cadastro nasce inativo até o supervisor aprovar; JWT de 30 dias só com sub, papel lido do banco a cada requisição; rate limit por IP e por conta; política de senha; 401 devolve ao login.
 ---
 
@@ -96,8 +96,9 @@ summary: Cadastro nasce inativo até o supervisor aprovar; JWT de 30 dias só co
 - `NestJS 12` está bloqueado enquanto o `@nestjs/throttler` não aceitar
   ([decisão](../decisoes/2026-09-02-nestjs-12-e-prisma-7-adiados.md)).
 - Na [Fase 0](../produto/fases.md) tudo isto passa para o Supabase Auth (token de
-  1 h renovado pelo `supabase-js`, mesmo UUID e mesmo hash bcrypt); `active`
-  continua sendo o portão.
+  1 h renovado pelo `supabase-js`); `active` continua sendo o portão. A
+  produção começa do zero: as contas de hoje não são migradas, e a primeira
+  conta nova vira supervisor por SQL.
 
 ## Onde mora no código
 

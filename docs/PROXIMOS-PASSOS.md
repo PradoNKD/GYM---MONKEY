@@ -4,7 +4,7 @@ Atividades **em aberto**. Este documento existe pelo mesmo motivo do
 [HANDOFF](HANDOFF.md): vive no repositório para que um `git clone` entregue o
 contexto inteiro, sem depender de histórico de chat.
 
-Última atualização: 2026-12-03.
+Última atualização: 2026-12-14.
 
 Origem: análise de mercado de apps de academia (apps globais, mercado
 brasileiro e evidência de gamificação) cruzada com auditoria do código.
@@ -94,12 +94,12 @@ Oregon a São Paulo e volta.
    de JWT injetado.
 6. Front: `supabase-js` no login/cadastro/logout, token do Supabase no header
    das chamadas, `VITE_API_URL` apontando para a função.
-7. Script de migração de dados: usuários para o Auth com
-   `admin.createUser({ id, email, password_hash })` — **mantendo o mesmo UUID**,
-   para nenhuma chave estrangeira precisar ser remapeada, e **o mesmo hash
-   bcrypt**, para ninguém trocar de senha. Depois, cópia das tabelas do Neon.
-8. Ensaio completo no `dev` com uma cópia dos dados de produção; corte em
-   produção; Render e Neon desligados só depois de uma semana estável.
+7. ~~Script de migração de dados do Neon.~~ **Cancelado em 2026-12-14:** a
+   produção começa do zero, sem migrar usuários nem histórico
+   ([diário](diario/2026-12-14.md)).
+8. Corte em produção (migrations, função, config e variáveis do Pages); backup
+   do Neon pelo console; Render e Neon desligados só depois de uma semana
+   estável.
 
 **Riscos conhecidos.**
 

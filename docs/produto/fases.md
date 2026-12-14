@@ -68,12 +68,15 @@ está no Oregon e o banco em São Paulo
 6. Front: `supabase-js` no login/cadastro/logout e a API apontando para a
    função. **Feito no código em 2026-12-14** (ver o diário do dia); falta o
    teste com uma conta de verdade no `dev`.
-7. Migração de dados: usuários para o Auth com o **mesmo UUID** e o **mesmo
-   hash bcrypt**; depois cópia das tabelas do Neon. **Em avaliação
-   (2026-12-14): começar a produção do zero**, sem migrar — o que muda está no
-   diário de 2026-12-14.
-8. Ensaio completo no `dev` com cópia de produção; corte; Render e Neon
-   desligados só depois de uma semana estável.
+7. ~~Migração de dados do Neon.~~ **Cancelado em 2026-12-14: a produção começa
+   do zero**, sem copiar usuários nem histórico (ver o diário do dia). Quem usa
+   hoje cria conta de novo; a primeira conta vira supervisor por SQL, feito
+   pelo dono.
+8. Corte: migrations e função `api` na produção, `config push` da produção,
+   variáveis do Pages (`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, apagar
+   `VITE_API_URL`) e merge da `fase-0/supabase` na `main`. Antes de desligar o
+   Neon, **backup (dump) pelo console dele**. Render e Neon desligados só depois
+   de uma semana estável.
 
 **Riscos.** Projeto free pausa após 7 dias sem requisições (o `dev` vai pausar);
 limites de 500 MB de banco, 500 mil invocações/mês e 2 s de CPU por requisição;
