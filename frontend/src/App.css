@@ -559,7 +559,7 @@
 .btn-mini--ok {
   background: var(--ok);
   border-color: var(--ok);
-  color: #ffffff; /* sobre o verde de "aprovar", nos dois temas */
+  color: var(--texto-sobre-ok);
 }
 
 .btn-mini--perigo {

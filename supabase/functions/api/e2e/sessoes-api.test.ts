@@ -609,6 +609,45 @@ describe('Sessions API (e2e)', () => {
       expect(auditoria!.authorId).toBe(sup.user.id);
     });
 
+    it('supervisor que corrige o horario de alguem nao recebe o registro pessoal', async () => {
+      const dono = await novoUsuario();
+      const sup = await novoUsuario(Role.SUPERVISOR);
+      const s = await sessaoFechada(dono.user.id);
+      await t.db
+        .update(workoutSession)
+        .set({ note: 'Anotacao pessoal', effort: 4, workoutTypes: [WorkoutType.PEITO] })
+        .where(eq(workoutSession.id, s.id));
+
+      const r = await t.api.patch(`/sessions/${s.id}`, sup.token, {
+        endedAt: new Date(s.startedAt.getTime() + 60 * 60000).toISOString(),
+        reason: 'Corrigido pelo supervisor',
+      });
+      expect(r.status).toBe(200);
+      // Restricao 3: o supervisor ve frequencia, nunca a anotacao.
+      expect(r.body.note).toBeNull();
+      expect(r.body.effort).toBeNull();
+      expect(r.body.workoutTypes).toEqual([]);
+      expect(r.body.durationMin).toBe(60);
+
+      // Esconder na resposta nao pode apagar no banco.
+      const depois = await buscarSessao(s.id);
+      expect(depois.note).toBe('Anotacao pessoal');
+      expect(depois.effort).toBe(4);
+    });
+
+    it('o dono que corrige o proprio treino continua recebendo o registro', async () => {
+      const { user, token } = await novoUsuario();
+      const s = await sessaoFechada(user.id);
+      await t.db.update(workoutSession).set({ note: 'Minha nota' }).where(eq(workoutSession.id, s.id));
+
+      const r = await t.api.patch(`/sessions/${s.id}`, token, {
+        endedAt: new Date(s.startedAt.getTime() + 20 * 60000).toISOString(),
+        reason: 'Esqueci de finalizar',
+      });
+      expect(r.status).toBe(200);
+      expect(r.body.note).toBe('Minha nota');
+    });
+
     it('nao deixa corrigir sessao em andamento', async () => {
       const { user, token } = await novoUsuario();
       const aberta = await criarSessao({ userId: user.id, startedAt: new Date(), dayKey: '2026-08-26' });
@@ -866,6 +905,20 @@ describe('Sessions API (e2e)', () => {
       const s = await sessaoFechada(dono.user.id);
 
       expect((await t.api.patch(`/sessions/${s.id}/registro`, intruso.token, { effort: 5 })).status).toBe(403);
+    });
+
+    it('nem o supervisor anota (ou le) o registro de outra pessoa -> 403', async () => {
+      const dono = await novoUsuario();
+      const sup = await novoUsuario(Role.SUPERVISOR);
+      const s = await sessaoFechada(dono.user.id);
+      await t.db.update(workoutSession).set({ note: 'Anotacao pessoal' }).where(eq(workoutSession.id, s.id));
+
+      // Corpo vazio nao escreve, mas a resposta traria o registro: tambem 403.
+      expect((await t.api.patch(`/sessions/${s.id}/registro`, sup.token, {})).status).toBe(403);
+      const r = await t.api.patch(`/sessions/${s.id}/registro`, sup.token, { note: 'Sobrescrita' });
+      expect(r.status).toBe(403);
+      expect(r.body.note).toBeUndefined();
+      expect((await buscarSessao(s.id)).note).toBe('Anotacao pessoal');
     });
 
     describe('validacao', () => {

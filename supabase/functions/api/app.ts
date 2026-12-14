@@ -148,7 +148,7 @@ export function criarApp(deps: Dependencias) {
       effort: { opcional: true, aceitaNulo: true, checar: inteiro(ESFORCO_MIN, ESFORCO_MAX) },
       note: { opcional: true, aceitaNulo: true, checar: texto(undefined, NOTA_MAX) },
     });
-    return c.json(await sessoes.anotar(eu(c).id, id, dto, ehSupervisor(c)));
+    return c.json(await sessoes.anotar(eu(c).id, id, dto));
   });
 
   app.get('/sessions/:id/corrections', async (c) => {

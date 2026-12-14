@@ -120,8 +120,11 @@ padrão que existe (regras puras + serviços + rotas finas) é o certo aqui.
      ranking do APEX não são isso;
   3. **zero foto, biometria e dado clínico** (peso corporal, medida, lesão,
      bioimpedância). A carga é peso levantado; o esforço 1–5 é percepção. O
-     supervisor vê frequência, nunca as anotações pessoais (o `anotar` de
-     `servicos/sessoes.ts` ainda deixa; ver "Problemas que já existiam");
+     supervisor vê frequência, nunca as anotações pessoais. O registro do
+     treino (tipos, esforço, nota) é só do dono: o supervisor leva 403 nele e
+     recebe a correção de horário sem ele
+     (`docs/decisoes/2026-12-14-supervisor-sem-acesso-ao-registro.md`). Rota
+     nova que devolva treino de outra pessoa sem esconder o registro: 🔴;
   4. **CREF**: a pessoa monta a própria ficha; o supervisor nunca prescreve
      treino para outra pessoa.
 - **Workflows** (`.github/workflows`): `uses:` pinado por SHA de 40 caracteres

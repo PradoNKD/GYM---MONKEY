@@ -261,7 +261,13 @@ export class Sessoes {
     };
   }
 
-  private paraResposta(sessao: Sessao, jaCorrigida = false) {
+  /**
+   * `comRegistro: false` quando quem pede nao e o dono (o supervisor que
+   * corrige o horario de alguem): ele ve frequencia, nunca o registro pessoal
+   * (restricao 3). Os campos continuam na resposta, vazios, porque a tela
+   * conta com o formato.
+   */
+  private paraResposta(sessao: Sessao, jaCorrigida = false, comRegistro = true) {
     return {
       id: sessao.id,
       startedAt: sessao.startedAt,
@@ -271,9 +277,9 @@ export class Sessoes {
       source: sessao.source,
       dayKey: sessao.dayKey,
       // Sempre lista: o Prisma devolvia [] e a tela conta com isso.
-      workoutTypes: (sessao.workoutTypes ?? []) as WorkoutType[],
-      effort: sessao.effort,
-      note: sessao.note,
+      workoutTypes: (comRegistro ? (sessao.workoutTypes ?? []) : []) as WorkoutType[],
+      effort: comRegistro ? sessao.effort : null,
+      note: comRegistro ? sessao.note : null,
       contavel: ehContabil(sessao.status),
       corrigivel: sessao.status !== 'OPEN' && !jaCorrigida,
     };
@@ -472,18 +478,22 @@ export class Sessoes {
         .returning();
 
       // A sessao acabou de gastar a correcao: nao e mais corrigivel pelo dono.
-      return this.paraResposta(atualizada, true);
+      return this.paraResposta(atualizada, true, sessao.userId === autorId);
     });
   }
 
   /**
    * Registro da Fase A (tipos, esforco, nota). Fora da trava de correcao de
    * proposito: rotulo nao decide streak, meta nem placar.
+   *
+   * So o dono, sem excecao para o supervisor: o registro e anotacao pessoal, e
+   * o supervisor ve frequencia, nunca anotacao (restricao 3). A resposta traz
+   * o registro inteiro, entao abrir a escrita seria abrir a leitura tambem.
    */
-  async anotar(autorId: string, sessionId: string, dados: RegistroEntrada, ehSupervisor = false) {
+  async anotar(autorId: string, sessionId: string, dados: RegistroEntrada) {
     const sessao = await this.sessaoComFuso(sessionId);
 
-    if (sessao.userId !== autorId && !ehSupervisor) {
+    if (sessao.userId !== autorId) {
       throw erro(403, 'Voce so pode anotar os seus treinos');
     }
 
