@@ -48,9 +48,10 @@ jobs:
       # Actions > Variables:
       #   VITE_SUPABASE_URL      = https://<ref-de-producao>.supabase.co
       #   VITE_SUPABASE_ANON_KEY = a chave publishable do projeto (publica)
-      # VITE_API_URL ficou opcional: so para apontar a API para outro lugar. A
-      # que existia (Render) tem de ser APAGADA no corte, senao o site mandaria
-      # o token do Supabase para o Nest.
+      # A API sai de VITE_SUPABASE_URL; o build NAO recebe VITE_API_URL. Uma
+      # variavel de repositorio inexistente chega aqui como texto vazio, e foi
+      # isso que fez o site chamar a si mesmo no dia do corte (o api.ts agora
+      # trata vazio como ausente, mas o melhor e nem passar).
       # O valor chega por 'env', e nao interpolado no corpo do script: '${{ }}'
       # e substituido como TEXTO antes de o shell existir, entao um valor com
       # aspas ou ';' viraria comando. Como variavel de ambiente ele e dado.
@@ -75,7 +76,6 @@ jobs:
           VITE_BASE: /GYM---MONKEY/
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: npm run build
 
       - name: Prepara artefato do Pages
