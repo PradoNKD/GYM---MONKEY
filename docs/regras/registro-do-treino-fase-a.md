@@ -4,7 +4,7 @@ type: regra
 tags: [regra, treino, backend, frontend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: No check-out, até 3 tipos de treino, esforço 1–5 e uma nota de 280 caracteres — tudo opcional, fora de qualquer contagem e fora da trava de correção.
 ---
 
@@ -29,7 +29,10 @@ Rota própria: `PATCH /sessions/:id/registro`.
   conquistas.
 - **Fica fora da trava de correção**: editar é livre e ilimitado; o lápis de
   correção continua disponível.
-- O dono anota o próprio treino; o supervisor, o de qualquer um.
+- **Só o dono** anota o próprio treino. O supervisor não anota nem lê o registro
+  de ninguém (restrição 3): leva 403, e a correção de horário que ele faz no
+  treino de outra pessoa volta com o registro vazio
+  ([decisão](../decisoes/2026-12-14-supervisor-sem-acesso-ao-registro.md)).
 - Os limites (`tiposMax`, `esforcoMin`, `esforcoMax`, `notaMax`) vêm do servidor
   em `resumo.regras.registro`, para a tela não repeti-los.
 

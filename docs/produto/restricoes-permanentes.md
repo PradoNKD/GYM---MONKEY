@@ -60,6 +60,9 @@ No código:
   ([modelo de dados](../arquitetura/modelo-de-dados.md)).
 - O esforço 1–5 da Fase A é **percepção de treino**, não medida clínica
   ([registro Fase A](../regras/registro-do-treino-fase-a.md)).
+- O registro do treino (tipos, esforço, nota) é **só do dono**: o supervisor
+  leva 403 nele e recebe a correção de horário sem ele
+  ([decisão](../decisoes/2026-12-14-supervisor-sem-acesso-ao-registro.md)).
 - A carga da Fase B é peso **levantado**, não corporal
   ([séries e cargas](../regras/series-e-cargas-fase-b.md)).
 - O check-in com foto do GymRats ficou de fora

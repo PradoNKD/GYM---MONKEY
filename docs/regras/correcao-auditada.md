@@ -4,7 +4,7 @@ type: regra
 tags: [regra, treino, backend, dados]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Como se corrige um treino — motivo obrigatório, trilha SessionCorrection somente-append, início travado, uma correção por sessão, janela de 6 h, teto de +1 h, e a ferramenta de reversão.
 ---
 
@@ -23,7 +23,9 @@ entra — e por isso é auditada e revalidada.
   para burlar os 20 min nem o teto de 4 h. A sessão corrigida fica com `source`
   `CORRECTION` e o `dayKey` recalculado.
 - Não se corrige treino **em andamento**.
-- O dono corrige o próprio treino; o supervisor corrige o de qualquer um.
+- O dono corrige o próprio treino; o supervisor corrige o de qualquer um, mas a
+  resposta para ele vem **sem o registro pessoal** (tipos, esforço e nota vazios)
+  ([decisão](../decisoes/2026-12-14-supervisor-sem-acesso-ao-registro.md)).
 
 **As travas** (auditoria de 2026-08-27):
 
