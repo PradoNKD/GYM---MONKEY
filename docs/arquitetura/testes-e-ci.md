@@ -116,10 +116,14 @@ Todas as `uses:` estão pinadas por **SHA de 40 caracteres** com a versão em
 comentário ([decisão](../decisoes/2026-08-31-actions-pinadas-por-sha.md)).
 `.github/dependabot.yml` atualiza mensalmente as actions e as dependências do
 `frontend/` (o `backend/` saiu em 2026-12-14; a função fixa versões no
-`deno.json` e no `deno.lock`), com grupos próprios para `@nestjs/*`,
-`prisma`/`@prisma/*` e `react`/`@types/react` — **pacote que sobe de major junto
-precisa viver no mesmo grupo** (a primeira versão partiu o NestJS 12 em dois PRs
-que se anulavam).
+`deno.json` e no `deno.lock`), com grupo próprio para `react`/`@types/react` —
+**pacote que sobe de major junto precisa viver no mesmo grupo** (a regra nasceu
+quando a primeira versão partiu o NestJS 12 em dois PRs que se anulavam).
+
+Como nada avisa sobre as dependências da função (`hono`, `drizzle-orm`,
+`postgres` e `jose`, que confere o token), a rotina é mensal e à mão: em
+`supabase/functions/api`, `deno outdated`, e subir o que for correção, num PR
+com o CI verde. Em 2026-12-14 o `jose` estava em 6.0.11 com a 6.3.1 lançada.
 
 ## Mutação plantada à mão
 
