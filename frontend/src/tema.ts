@@ -49,8 +49,8 @@ export function escolhaPara(desejado: TemaEfetivo): Tema {
  * decisao, parece defeito.
  */
 const COR_DA_BARRA: Record<TemaEfetivo, string> = {
-  claro: "#ff4d3d",
-  escuro: "#121212",
+  claro: "#0e7490",
+  escuro: "#0b0f14",
 };
 
 function consultaDeTemaEscuro(): MediaQueryList | null {

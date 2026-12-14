@@ -35,11 +35,11 @@ Ordem confirmada com o dono em 2026-12-14
 
 | # | Etapa | Situação |
 |---|---|---|
-| 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **em PR** (2026-12-14) |
-| 2 | Troca de marca para APEX | próxima |
+| 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **feito** (PR #27, 2026-12-14) |
+| 2 | Troca de marca para APEX ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)) | **em PR** (2026-12-14) |
 | 3 | Fase 1 — treinos no estilo Hevy | a fazer |
 | 4 | Fase 2 — APEX: XP e níveis → missões → ranking | a fazer |
-| — | Faxina: apagar `backend/` e o código antigo | por volta de 21/12, depois do backup do Neon |
+| — | Faxina: apagar `backend/` e o código antigo; reescrever o `README.md` da raiz | por volta de 21/12, depois do backup do Neon |
 
 ## Fase 0 — Supabase e fim do congelamento
 

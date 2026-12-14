@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, frontend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Telas e abas do PWA, o router por hash e por quê, o container de estado, os tokens de tema e tipografia, e o que está montado para instalação.
 ---
 
@@ -88,10 +88,16 @@ mudarem no servidor, o texto mente.
 
 ## PWA
 
-- `vite-plugin-pwa` com `registerType: autoUpdate`; `background_color`
-  `#191919` (a splash do Android saía branca), ícones `maskable` gerados por
-  `npm run gerar-icones`; `theme_color` do manifest fixo em `#ff4d3d` (manifest
-  não aceita media query).
+- `vite-plugin-pwa` com `registerType: autoUpdate`; nome **APEX**;
+  `background_color` `#070b10`, a borda do lobo (a splash do Android saía
+  branca quando era claro); `theme_color` do manifest fixo em `#0e7490`, o
+  ciano do tema claro (manifest não aceita media query; o `tema.ts` troca a
+  barra para `#0b0f14` no escuro).
+- **Ícones**: o lobo do APEX é o `public/favicon.svg`, desenho vetorial. Todos
+  os PNG (192, 512, maskable, apple-touch, favicon-32) saem dele com
+  `npm run gerar-icones` (`scripts/gerar-icones.mjs`, com `sharp`). Mudou o
+  desenho, regera e commita os PNG
+  ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)).
 - Metatags `apple-mobile-web-app-*`; `InstallPrompt` ensina o caminho no Safari
   do iPhone e mostra "Instalar" onde há suporte nativo.
 - Toque e área segura: `100dvh`, `env()` nas bordas, alvos de 44px.

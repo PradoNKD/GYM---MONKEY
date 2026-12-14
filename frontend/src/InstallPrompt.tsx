@@ -93,7 +93,7 @@ export function InstallPrompt() {
     return (
       <div className="install-hint" role="status">
         <div className="install-hint-texto">
-          <strong>Instale o GYM MONKEY</strong>
+          <strong>Instale o APEX</strong>
           <span>Deixe o app na tela inicial e abra em tela cheia.</span>
         </div>
         <div className="install-hint-acoes">

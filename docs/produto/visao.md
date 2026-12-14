@@ -4,7 +4,7 @@ type: nota
 tags: [produto]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: O que o Gym Monkey é — app pessoal de registro de treino, não produto — e o filtro que decide o que entra.
 ---
 
@@ -66,7 +66,9 @@ de pontos e desafios pessoais
 ## Pendência de nome
 
 "Registro de ponto" ainda aparece no `README.md` da raiz, no modelo `TimeEntry`
-e na descrição do `backend/package.json`. A [restrição 2](restricoes-permanentes.md)
+e na descrição do `backend/package.json`. No app, o nome virou **APEX** em
+2026-12-14 ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md));
+o README da raiz fica para a faxina do Nest, quando ele muda inteiro. A [restrição 2](restricoes-permanentes.md)
 manda tirar "ponto" de todo texto visível; a troca foi registrada como barata
 hoje e mais cara a cada versão, mas não foi feita.
 

@@ -19,6 +19,7 @@ tabela também aparece no [painel](../painel.base).
 
 | Data | Decisão | Status |
 |---|---|---|
+| 2026-12-14 | [Identidade visual do APEX](2026-12-14-identidade-visual-apex.md) | vigente |
 | 2026-12-14 | [Revisor de PR antes de todo merge](2026-12-14-revisor-de-pr-antes-do-merge.md) | vigente |
 | 2026-12-14 | [Ordem da reestruturação para o APEX](2026-12-14-ordem-da-reestruturacao-apex.md) | vigente |
 | 2026-12-14 | [APEX — marca, XP, níveis e ranking](2026-12-14-apex-xp-niveis-e-ranking.md) | vigente |

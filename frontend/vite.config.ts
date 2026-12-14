@@ -29,14 +29,15 @@ export default defineConfig(({ mode }) => {
         devOptions: { enabled: true },
         includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
         manifest: {
-          name: 'GYM MONKEY',
-          short_name: 'GYM MONKEY',
-          description: 'Registro de check-in e check-out de treino',
-          theme_color: '#ff4d3d',
+          name: 'APEX',
+          short_name: 'APEX',
+          description: 'Registro de treino com metas, recordes e evolução',
+          // Barra de status no tema claro (o tema.ts troca em tempo real).
+          theme_color: '#0e7490',
           // O Android monta a splash com background_color + icone + name (o
           // theme_color so pinta a barra de status). Antes era #f4f4f2, um
-          // branco-gelo, e a splash saia toda branca.
-          background_color: '#191919',
+          // branco-gelo, e a splash saia toda branca. E a cor da borda do lobo.
+          background_color: '#070b10',
           display: 'standalone',
           scope: base,
           start_url: base,
@@ -54,8 +55,8 @@ export default defineConfig(({ mode }) => {
               purpose: 'any',
             },
             // Sem um icone maskable o Android encaixa o nosso dentro de uma
-            // placa branca. Estes tem a arte reduzida na zona segura, sobre o
-            // escuro da marca (gerados por scripts/gerar-icone-maskable.mjs).
+            // placa branca. Estes tem o lobo reduzido na zona segura, sobre o
+            // fundo dele (gerados por scripts/gerar-icones.mjs).
             {
               src: `${base}icon-maskable-192.png`,
               sizes: '192x192',

@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "gerar-icones": "node scripts/gerar-icone-maskable.mjs"
+    "gerar-icones": "node scripts/gerar-icones.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

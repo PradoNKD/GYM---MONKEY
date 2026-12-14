@@ -82,13 +82,12 @@ splash — ele só pinta a barra de status. Confundir os dois é o erro comum.
 
 Duas correções já aplicadas (a splash antes saía toda branca):
 
-1. **`background_color` = `#191919`** (era `#f4f4f2`, um branco-gelo — era essa
-   a "splash branca").
+1. **`background_color` escuro** (era `#f4f4f2`, um branco-gelo — era essa
+   a "splash branca"). Desde o APEX é `#070b10`, a borda do lobo.
 2. **Ícones `purpose: "maskable"`**. Sem eles o Android encaixa o ícone dentro
-   de uma placa branca. A arte original tinha ainda uma faixa clara de ~37px
-   **só no topo**, que aparecia como uma tarja branca; o gerador recorta essa
-   faixa, reduz a arte para a zona segura (80% do lado, porque o launcher
-   recorta as bordas) e compõe sobre o `#191919`.
+   de uma placa branca. O gerador reduz só o lobo para a zona segura (78% do
+   lado, porque o launcher recorta as bordas), com o fundo do desenho inteiro
+   atrás.
 
 Para regerar os ícones maskable depois de trocar a arte:
 
@@ -97,11 +96,12 @@ cd frontend
 npm run gerar-icones
 ```
 
-O script é `scripts/gerar-icone-maskable.mjs` (usa `sharp`, devDependency). Ele
-lê `public/icon-512.png` e escreve `public/icon-maskable-{192,512}.png`.
+O script é `scripts/gerar-icones.mjs` (usa `sharp`, devDependency). Ele lê o
+lobo em `public/favicon.svg` e escreve todos os PNG de `public/` (192, 512,
+maskable, apple-touch e favicon-32).
 
 > Nota de design: **resolvido em parte pelo tema escuro** (ver a seção abaixo).
-> No tema escuro a abertura ficou contínua, porque a splash já era `#191919`. No
+> No tema escuro a abertura ficou contínua, porque a splash já era escura. No
 > tema claro o "pulo" continua — e a tela de login agora é sempre escura, o que
 > encurta o salto.
 
