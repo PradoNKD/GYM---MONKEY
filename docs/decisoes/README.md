@@ -19,6 +19,7 @@ tabela também aparece no [painel](../painel.base).
 
 | Data | Decisão | Status |
 |---|---|---|
+| 2026-12-14 | [Ordem da reestruturação para o APEX](2026-12-14-ordem-da-reestruturacao-apex.md) | vigente |
 | 2026-12-14 | [APEX — marca, XP, níveis e ranking](2026-12-14-apex-xp-niveis-e-ranking.md) | vigente |
 | 2026-12-03 | [Migrar para o Supabase híbrido](2026-12-03-supabase-hibrido.md) | vigente |
 | 2026-12-03 | [Fim do congelamento e do reparo](2026-12-03-fim-do-congelamento-e-reparo.md) | vigente |

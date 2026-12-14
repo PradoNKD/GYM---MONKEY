@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, backend, frontend, infra]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-14
 summary: Tecnologias e versões do Gym Monkey hoje — React 19 + Vite 8 + PWA no front, NestJS 11 + Prisma 6 + Postgres no back — e o que muda na Fase 0.
 ---
 
@@ -44,7 +44,7 @@ Datas no fuso da pessoa com `Intl`, sem biblioteca.
 ## Banco
 
 PostgreSQL. Produção no **Neon** (Postgres 18, região `sa-east-1`); CI com
-container `postgres:18`; local com PostgreSQL 17 (ver
+container `postgres:17` desde 2026-12-14 (mesmo major do Supabase); local com PostgreSQL 17 (ver
 [ambiente local](ambiente-local.md)). O SQLite inicial foi trocado em 2026-08-18
 ([decisão](../decisoes/2026-08-18-postgres-no-lugar-de-sqlite.md)).
 

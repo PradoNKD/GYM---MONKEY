@@ -19,24 +19,24 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: Backend (typecheck + testes)
+  funcao-api:
+    name: Funcao api (lint + tipos + testes)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: supabase/functions/api
 
-    # Postgres de servico: um container efemero, novo a cada run, para os
-    # testes rodarem contra o mesmo motor que a producao (Neon), e nao contra
-    # um banco diferente que mascararia diferencas de comportamento.
+    # Postgres de servico: um container efemero, novo a cada run. Os testes
+    # (supabase/functions/api/teste/banco.ts) apagam e recriam o banco de
+    # TEST_DATABASE_URL, rodam o auth falso e as migrations de
+    # supabase/migrations em ordem -- o schema testado e o que vai para o
+    # Supabase. PG 17 para casar com o Supabase (major_version no config.toml).
     services:
       postgres:
-        # PG 18 para casar com o Neon (producao), que roda Postgres 18.
-        image: postgres:18
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gym_monkey_test
         ports:
           - 5432:5432
         # Espera o Postgres aceitar conexao antes de comecar os steps.
@@ -47,34 +47,34 @@ jobs:
           --health-retries=10
 
     env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gym_monkey_test?schema=public
+      # O nome precisa ter "test": banco.ts se recusa a apagar outro banco.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/gym_monkey_fn_test
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
+          # Mesma versao do Deno portatil da maquina de desenvolvimento
+          # (docs/arquitetura/ambiente-local.md).
+          deno-version: v2.9.8
+          cache: true
 
+      # --frozen: falha se o deno.lock nao bater com o deno.json, em vez de
+      # resolver versoes novas em silencio no CI.
       - name: Instala dependencias
-        run: npm ci
+        run: deno install --frozen
 
-      - name: Gera o Prisma Client
-        run: npx prisma generate
+      - name: Lint
+        run: deno lint ../_shared/ .
 
-      - name: Checa tipos
-        run: npx tsc --noEmit
+      # Os testes ja checam os tipos do que importam, mas o index.ts (ponto de
+      # entrada da funcao publicada) nao e importado por nenhum teste.
+      - name: Checa tipos do ponto de entrada
+        run: deno check --frozen index.ts
 
-      - name: Testes unitarios
-        run: npm test
-
-      # Nao precisa de .env: test/jest-e2e.setup.js define DATABASE_URL (a
-      # partir do TEST_DATABASE_URL acima) e JWT_SECRET, e o pretest:e2e roda
-      # as migrations no Postgres de servico.
-      - name: Testes e2e
-        run: npm run test:e2e
+      - name: Testes (unitarios e e2e contra o Postgres)
+        run: deno task test
 
   frontend:
     name: Frontend (lint + testes + build)

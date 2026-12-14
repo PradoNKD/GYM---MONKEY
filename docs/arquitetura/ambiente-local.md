@@ -4,8 +4,8 @@ type: guia
 tags: [arquitetura, infra, testes]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
-summary: Como o ambiente de desenvolvimento foi montado sem admin nesta máquina — Node 24 e PostgreSQL 17 portáteis, as armadilhas do Node 26 e do npm 11, e os comandos para subir tudo.
+updated: 2026-12-14
+summary: Como o ambiente de desenvolvimento foi montado sem admin nesta máquina — Node 24, PostgreSQL 17 e Deno 2.9.8 portáteis, as armadilhas do Node 26 e do npm 11, e os comandos para subir tudo.
 ---
 
 # Ambiente local
@@ -54,8 +54,8 @@ Conferir:
 & "$env:LOCALAPPDATA\Programs\pgsql17\bin\pg_isready.exe" -h localhost
 ```
 
-Produção roda Postgres 18 (Neon) e o CI também; o 17 local não deu diferença até
-aqui.
+Produção (Supabase) e o CI rodam Postgres 17, o mesmo major do local. Até
+2026-12-14 a produção era o Neon, em Postgres 18, e o CI acompanhava.
 
 ## Backend
 
@@ -105,6 +105,13 @@ Contas de teste com cenários prontos: `npm run semear-teste`
 Deno (portátil, como o Node 24) e a CLI do Supabase; dois projetos na nuvem
 (`gym-monkey-dev`, `gym-monkey`), sem Docker; testes de SQL e da função contra
 este Postgres local. Ver [fases](../produto/fases.md).
+
+| Ferramenta | Onde |
+|---|---|
+| Deno **2.9.8** (a mesma versão do CI) | `%LOCALAPPDATA%\Programs\deno-2.9.8\deno.exe` |
+| CLI do Supabase 3.2 | `%LOCALAPPDATA%\Programs\supabase-cli\supabase.exe` |
+
+Os testes da função estão em [testes e CI](testes-e-ci.md).
 
 ## Relacionadas
 
