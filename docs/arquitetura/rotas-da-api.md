@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, backend, auth]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-11
+updated: 2026-12-14
 summary: Todas as rotas dos controllers do NestJS — método, caminho, autenticação e o que cada uma faz, incluindo as leituras que escrevem.
 ---
 
@@ -59,8 +59,8 @@ corpo → 400) e pelo throttler `default` (30/min por IP, por rota).
 | `GET` | `/sessions/conquistas` | Catálogo completo de marcos e recordes (avalia antes) |
 | `POST` | `/sessions/conquistas/vistas` | Marca as festas como vistas (`seenAt`) |
 | `PUT` | `/sessions/meta` | Agenda a meta nova (3–6) para a semana seguinte |
-| `PATCH` | `/sessions/:id` | [Correção auditada](../regras/correcao-auditada.md); dono ou supervisor |
-| `PATCH` | `/sessions/:id/registro` | [Registro Fase A](../regras/registro-do-treino-fase-a.md); fora da trava |
+| `PATCH` | `/sessions/:id` | [Correção auditada](../regras/correcao-auditada.md); dono ou supervisor (no treino de outra pessoa, a resposta vem sem o registro) |
+| `PATCH` | `/sessions/:id/registro` | [Registro Fase A](../regras/registro-do-treino-fase-a.md); fora da trava; **só o dono** ([decisão](../decisoes/2026-12-14-supervisor-sem-acesso-ao-registro.md)) |
 | `GET` | `/sessions/:id/corrections` | Trilha de auditoria da sessão; dono ou supervisor |
 
 Não existe `DELETE` de sessão, de propósito.

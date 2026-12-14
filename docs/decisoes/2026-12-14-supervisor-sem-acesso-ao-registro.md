@@ -51,8 +51,17 @@ O dono pediu a correção (2026-12-14):
 
 - Testes e2e novos: o supervisor leva 403 no registro alheio (e a nota fica
   intacta); a correção feita por ele volta sem o registro; a do dono continua
-  com o registro. Conferidos plantando o comportamento antigo.
+  com o registro. Com o comportamento antigo plantado de volta, os dois
+  primeiros falham; o terceiro guarda o erro oposto (esconder do próprio dono).
+- O `revisor-de-pr` passou a cobrar essa regra.
 - Rota de leitura nova que devolva sessões de outra pessoa (ranking, painel do
   supervisor) segue a mesma regra: sem o registro.
 - Publicação: muda só a função `api`; vai para o `dev` e depois para a
   produção, com o OK do dono. Sem migration.
+
+## Relacionadas
+
+- [Restrições permanentes](../produto/restricoes-permanentes.md)
+- [Registro do treino — Fase A](../regras/registro-do-treino-fase-a.md)
+- [Correção auditada](../regras/correcao-auditada.md)
+- [Rotas da API](../arquitetura/rotas-da-api.md)
