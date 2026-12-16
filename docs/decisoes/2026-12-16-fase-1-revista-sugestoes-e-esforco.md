@@ -62,7 +62,7 @@ melhor não mostrar nada do que chutar.
   exercícios. Feita antes, a rotina já nasce usando a lista, e o registro de hoje
   melhora sem esperar a ficha.
 - **Observação curta, e não sumir com ela:** há coisas que não cabem em campo
-  ("dor no ombro", "academia cheia").
+  ("academia cheia", "troquei de aparelho").
 - **Carga perto do recorde:** é como se mede intensidade em musculação (% do
   1RM). Comparar o volume com os treinos recentes não percebe a série pesada e
   curta.
@@ -89,6 +89,9 @@ melhor não mostrar nada do que chutar.
 - **A lista sugere nomes, nunca séries, repetições ou carga.** Assim a
   [restrição 4](../produto/restricoes-permanentes.md) (CREF) segue atendida:
   quem monta o treino é a própria pessoa.
+- **A observação não pede dado de saúde.** O texto de exemplo do campo não
+  sugere dor, lesão, peso ou medida ([restrição 3](../produto/restricoes-permanentes.md),
+  zero dado clínico).
 - **O esforço já salvo fica no banco e no histórico.** A coluna `effort` não
   é apagada; o PR 2 só para de perguntar. As notas da
   [Fase A](../regras/registro-do-treino-fase-a.md) mudam no PR 2, junto com o

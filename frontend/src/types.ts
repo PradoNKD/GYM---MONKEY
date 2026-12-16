@@ -225,13 +225,13 @@ export interface Correcao {
 
 // --- Registro de treino, Fase B: exercicios, series e progressao ---
 
-/** Uma serie. `pesoG` em GRAMAS, e `null` quer dizer peso do corpo, nao zero. */
 /**
  * Tipo de serie (Fase 1). Aquecimento fica fora de volume, progressao e
  * recorde -- prepara o corpo, nao mede evolucao.
  */
 export type TipoDeSerie = "AQUECIMENTO" | "NORMAL" | "DROP" | "FALHA";
 
+/** Uma serie. `pesoG` em GRAMAS, e `null` quer dizer peso do corpo, nao zero. */
 export interface Serie {
   reps: number;
   pesoG: number | null;

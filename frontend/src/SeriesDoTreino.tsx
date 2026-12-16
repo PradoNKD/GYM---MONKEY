@@ -37,20 +37,34 @@ const CLASSE_CAMPO = "serie-campo";
  * carga passa a mostrar o texto do vizinho -- o id resolve isso na raiz, em vez
  * de exigir um efeito corrigindo depois.
  */
-type SerieLocal = Serie & { _id: string };
+type SerieLocal = Serie & {
+  _id: string;
+  /**
+   * O servidor ja conhece esta serie: ela veio dele ou foi numa gravacao do
+   * check. Serie conhecida e sem check entra no aviso de descarte e e apagada
+   * ao finalizar; a que nunca saiu da tela, nao.
+   */
+  _enviada: boolean;
+};
 
 let sequencia = 0;
 const novoId = () => `s${++sequencia}`;
-const comId = (series: Serie[]): SerieLocal[] =>
-  series.map((s) => ({ ...s, _id: novoId() }));
+const comId = (series: Serie[], enviada: boolean): SerieLocal[] =>
+  series.map((s) => ({ ...s, _id: novoId(), _enviada: enviada }));
+
+/** O que sobra do treino depois que o finalizar descartou as series sem check. */
+const semAsDescartadas = (series: SerieLocal[]) =>
+  series.filter((s) => s.feita || !s._enviada);
 
 /**
  * Tira a identidade local: o servidor nao tem o que fazer com ela.
  *
  * Sem check na tela (depois do check-out), toda serie vai como feita, que e o
- * que a tela mostra. Isso inclui a serie que nasceu sem check num editor que
- * ficou aberto durante o check-out: mandada como nao feita, o servidor a
- * descartaria em silencio, e o exercicio sumiria ao tocar em Salvar.
+ * que a tela mostra. As que o finalizar descartou ja sairam da lista no
+ * check-out (`semAsDescartadas`); o que sobra sem check e serie que nunca saiu
+ * da tela, de quem anota tudo e so toca em Salvar no fim. Mandada como nao
+ * feita, o servidor a descartaria em silencio, e o exercicio sumiria ao tocar
+ * em Salvar.
  */
 const semId = (series: SerieLocal[], comCheck: boolean): Serie[] =>
   series.map((s) => ({
@@ -234,13 +248,24 @@ export function EditorDeExercicio({
   });
 
   const [lista, setLista] = useState<SerieLocal[]>(() =>
-    comId(series.length > 0 ? series : [nova()]),
+    series.length > 0 ? comId(series, true) : comId([nova()], false),
   );
   const [focarUltima, setFocarUltima] = useState(false);
 
+  // No check-out o editor continua aberto e so o check some. As series que o
+  // servidor conhecia sem check acabaram de ser descartadas (a pessoa confirmou
+  // no aviso), entao saem da tela tambem: senao o editor mostraria uma serie que
+  // o treino ja nao tem. Ajustado no render, e nao num efeito, como o React
+  // recomenda para estado que depende de uma prop que mudou.
+  const [comCheckAntes, setComCheckAntes] = useState(comCheck);
+  if (comCheckAntes !== comCheck) {
+    setComCheckAntes(comCheck);
+    if (!comCheck) setLista(semAsDescartadas(lista));
+  }
+
   // Serie nova herda a anterior: 4x10 com 40kg vira digitar uma vez e tocar +.
   function acrescentar() {
-    setLista([...lista, { ...nova(lista[lista.length - 1]), _id: novoId() }]);
+    setLista([...lista, { ...nova(lista[lista.length - 1]), _id: novoId(), _enviada: false }]);
     setFocarUltima(true);
   }
 
@@ -252,10 +277,16 @@ export function EditorDeExercicio({
    * nao conta ate ser marcada.
    */
   function aplicar(atualizada: SerieLocal[], salvarJa: boolean) {
-    setLista(atualizada);
     // Com alguma serie sem repeticao o servidor recusaria a lista inteira; a
     // mudanca fica na tela e vai junto no proximo salvar.
-    if (comCheck && salvarJa && todasValidas(atualizada)) onGuardar?.(semId(atualizada, comCheck));
+    const enviar = comCheck && salvarJa && todasValidas(atualizada) && onGuardar !== undefined;
+    if (!enviar) {
+      setLista(atualizada);
+      return;
+    }
+    onGuardar(semId(atualizada, comCheck));
+    // A lista vai inteira: dali em diante o servidor conhece todas as series.
+    setLista(atualizada.map((s) => ({ ...s, _enviada: true })));
   }
 
   function marcar(i: number) {
@@ -303,7 +334,7 @@ export function EditorDeExercicio({
           type="button"
           className="btn-fantasma exercicio-repetir"
           onClick={() =>
-            setLista(comId(ultimaVez!.series.map((s) => ({ ...s, feita: !comCheck }))))
+            setLista(comId(ultimaVez!.series.map((s) => ({ ...s, feita: !comCheck })), false))
           }
         >
           <Copy size={14} />
@@ -333,7 +364,9 @@ export function EditorDeExercicio({
               autoFoco={focarUltima && i === lista.length - 1}
               onMudar={(mudada) =>
                 aplicar(
-                  lista.map((v, j) => (j === i ? { ...mudada, _id: v._id } : v)),
+                  lista.map((v, j) =>
+                    j === i ? { ...mudada, _id: v._id, _enviada: v._enviada } : v,
+                  ),
                   s.feita,
                 )
               }

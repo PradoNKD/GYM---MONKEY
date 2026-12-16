@@ -391,6 +391,86 @@ describe("check da serie (treino aberto)", () => {
     expect(props.onSalvar).toHaveBeenCalledWith([s(10, null), s(10, null)]);
   });
 
+  // A serie que o servidor conhecia sem check entrou no aviso e foi descartada
+  // ao finalizar. Se voltasse no Salvar, entraria como feita na progressao e
+  // no recorde, desfazendo o que a pessoa acabou de confirmar.
+  describe("serie descartada no check-out nao volta", () => {
+    const props = {
+      nome: "Supino reto",
+      ultimaVez: null,
+      salvando: false,
+      onCancelar: vi.fn(),
+    };
+
+    it("a que veio do servidor sem check sai do editor", async () => {
+      const onSalvar = vi.fn();
+      const series = [s(10, 40000), s(10, 40000, "NORMAL", false)];
+      const { rerender } = render(
+        <EditorDeExercicio {...props} series={series} onSalvar={onSalvar} comCheck />,
+      );
+
+      rerender(<EditorDeExercicio {...props} series={series} onSalvar={onSalvar} comCheck={false} />);
+
+      expect(screen.queryByLabelText("Repetições da série 2")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      expect(onSalvar).toHaveBeenCalledWith([s(10, 40000)]);
+    });
+
+    it("a que foi junto na gravacao de um check tambem", async () => {
+      const onSalvar = vi.fn();
+      const onGuardar = vi.fn();
+      const { rerender } = render(
+        <EditorDeExercicio {...props} series={[]} onSalvar={onSalvar} onGuardar={onGuardar} comCheck />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Série" }));
+      await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+      expect(onGuardar).toHaveBeenLastCalledWith([s(10, null), s(10, null, "NORMAL", false)]);
+
+      rerender(
+        <EditorDeExercicio {...props} series={[]} onSalvar={onSalvar} onGuardar={onGuardar} comCheck={false} />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      expect(onSalvar).toHaveBeenCalledWith([s(10, null)]);
+    });
+
+    // Serie que nunca saiu da tela nao estava no aviso: segue a regra de quem
+    // anota tudo e so salva no fim.
+    it("a acrescentada depois do ultimo check fica, e vai como feita", async () => {
+      const onSalvar = vi.fn();
+      const onGuardar = vi.fn();
+      const { rerender } = render(
+        <EditorDeExercicio {...props} series={[]} onSalvar={onSalvar} onGuardar={onGuardar} comCheck />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+      await userEvent.click(screen.getByRole("button", { name: "Série" }));
+
+      rerender(
+        <EditorDeExercicio {...props} series={[]} onSalvar={onSalvar} onGuardar={onGuardar} comCheck={false} />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      expect(onSalvar).toHaveBeenCalledWith([s(10, null), s(10, null)]);
+    });
+
+    it("o repetir traz series que o servidor ainda nao conhece", async () => {
+      const onSalvar = vi.fn();
+      const ultimaVez = { dia: "2026-12-09", series: [s(10, 40000), s(8, 40000)] };
+      const series = [s(10, 40000, "NORMAL", false)];
+      const { rerender } = render(
+        <EditorDeExercicio {...props} series={series} ultimaVez={ultimaVez} onSalvar={onSalvar} comCheck />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: /Repetir/ }));
+
+      rerender(
+        <EditorDeExercicio {...props} series={series} ultimaVez={ultimaVez} onSalvar={onSalvar} comCheck={false} />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      expect(onSalvar).toHaveBeenCalledWith([s(10, 40000), s(8, 40000)]);
+    });
+  });
+
   it("com alguma serie marcada, o repetir some", async () => {
     editor({
       comCheck: true,

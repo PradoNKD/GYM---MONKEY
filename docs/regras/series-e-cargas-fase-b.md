@@ -48,10 +48,16 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   chega sem marcação, e **não grava** a que chega marcada como não feita: é a
   gravação atrasada de um ✓, que saiu antes do check-out e chegou depois, e
   gravá-la traria de volta a série que o finalizar acabou de descartar.
-- **Editor aberto no check-out salva tudo como feito.** O editor continua na
-  tela quando o treino fecha; só a coluna ✓ some. A partir daí, o "Salvar" manda
-  toda série como feita, que é o que a tela mostra, inclusive a que nasceu sem
-  ✓ antes do check-out. É o caminho de quem digita tudo e salva no fim.
+- **Editor aberto no check-out.** O editor continua na tela quando o treino
+  fecha; só a coluna ✓ some.
+  - A série sem ✓ que **o servidor já conhecia** sai do editor nesse momento. Ela
+    veio do servidor ou foi junto na gravação de um ✓. Entrou no aviso, e o
+    finalizar acabou de apagá-la. Se ficasse, o "Salvar" a traria de volta como
+    feita, desfazendo o descarte que a pessoa confirmou.
+  - A série que **nunca saiu da tela** fica, e o "Salvar" a manda como feita,
+    que é o que a tela mostra: é o caminho de quem digita tudo e salva no fim.
+    Vale também para a série acrescentada depois do último ✓ e para o que veio
+    do "Repetir".
 - **Série que conta** (`serieQueConta`) = feita e não de aquecimento. Só ela
   entra em progressão, recorde e, depois, no XP.
 - **Ao finalizar o treino**, e também no fechamento automático de treino
