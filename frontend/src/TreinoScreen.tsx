@@ -81,12 +81,17 @@ export function TreinoScreen({
   // a pessoa precisa saber disso ANTES do toque, nao depois.
   const [pendentes, setPendentes] = useState(0);
   const [confirmando, setConfirmando] = useState(false);
+  // A conta vem do servidor: com a gravacao de um check ainda a caminho, ela
+  // inclui a serie recem-marcada. Quando a gravacao volta e zera a conta, o
+  // aviso some sozinho em vez de anunciar "0 series".
+  const avisando = confirmando && emAndamento !== null && pendentes > 0;
 
   function aoTocarNoBotao() {
     if (emAndamento && pendentes > 0) {
       setConfirmando(true);
       return;
     }
+    setConfirmando(false);
     onAlternar();
   }
 
@@ -186,7 +191,7 @@ export function TreinoScreen({
         type="button"
         className={`btn ${emAndamento ? "btn--checkout" : "btn--checkin"}`}
         onClick={aoTocarNoBotao}
-        disabled={carregando || enviando || podeRecarregar || confirmando}
+        disabled={carregando || enviando || podeRecarregar || avisando}
       >
         {enviando ? "Registrando..." : emAndamento ? "Finalizar treino" : "Começar treino"}
       </button>
@@ -194,7 +199,7 @@ export function TreinoScreen({
       {/* Aviso antes de finalizar com serie sem check (decisao de 2026-12-16):
           so serie marcada conta, e a sem marca some com o check-out. Voltar e
           a saida segura, por isso vem primeiro. */}
-      {confirmando && emAndamento && (
+      {avisando && (
         <div className="confirmar-descarte" role="alertdialog" aria-labelledby="confirmar-descarte-texto">
           <p id="confirmar-descarte-texto">
             {pendentes === 1

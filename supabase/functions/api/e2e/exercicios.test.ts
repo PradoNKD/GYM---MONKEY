@@ -370,6 +370,55 @@ describe('ExerciciosService (e2e)', () => {
       expect(r.exercicios[0].series).toEqual([saida(10, 40000)]);
     });
 
+    // Com sinal ruim, o PUT de um check e o finalizar chegam juntos. A
+    // transacao abaixo faz o papel do finalizar parado no meio: ja fechou o
+    // treino e descartou as pendentes, mas ainda nao confirmou.
+    it('PUT no meio de um finalizar espera por ele e ve o treino fechado', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+      await exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(10, 40000)]);
+      let put!: Promise<unknown>;
+
+      await t.db.transaction(async (tx) => {
+        await tx
+          .update(workoutSession)
+          .set({ status: SessionStatus.COMPLETED })
+          .where(eq(workoutSession.id, tr.id));
+        await tx
+          .delete(exerciseSet)
+          .where(and(eq(exerciseSet.sessionId, tr.id), eq(exerciseSet.done, false)));
+        put = exercicios().salvarSeries(u.id, tr.id, 'Supino', [
+          { reps: 10, pesoG: 40000, tipo: SetKind.NORMAL, feita: true },
+          { reps: 8, pesoG: 40000, tipo: SetKind.NORMAL, feita: false },
+        ]);
+        // Tempo para o PUT chegar ate a trava do treino.
+        await new Promise((ok) => setTimeout(ok, 300));
+      });
+      await put;
+
+      const [pendentes] = await t.db
+        .select({ n: count() })
+        .from(exerciseSet)
+        .where(and(eq(exerciseSet.sessionId, tr.id), eq(exerciseSet.done, false)));
+      expect(pendentes.n).toBe(0);
+      expect((await exercicios().doTreino(u.id, tr.id)).exercicios[0].series).toEqual([saida(10, 40000)]);
+    });
+
+    // Duas abas ou dois aparelhos: sem a trava, cada PUT apagava sem ver o
+    // outro e os dois inseriam.
+    it('dois PUTs do mesmo exercicio ao mesmo tempo nao duplicam as series', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+      await exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(10, 40000)]);
+
+      await Promise.all([
+        exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(10, 40000), s(10, 40000)]),
+        exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(8, 50000), s(8, 50000)]),
+      ]);
+
+      expect((await exercicios().doTreino(u.id, tr.id)).exercicios[0].series).toHaveLength(2);
+    });
+
     it('aquecimento fica fora do volume, da carga maxima e do recorde', async () => {
       const u = await novoUsuario();
       const tr = await sessao(u.id, '2026-09-03');
@@ -416,6 +465,20 @@ describe('ExerciciosService (e2e)', () => {
 
       expect(r.dia).toBe('2026-09-03');
       expect(r.series).toEqual([saida(12, 20000, SetKind.AQUECIMENTO), saida(10, 40000)]);
+    });
+
+    it('a ultima vez traz so as series feitas de um treino com as duas', async () => {
+      const u = await novoUsuario();
+      const hoje = await sessao(u.id, '2026-09-10', SessionStatus.OPEN);
+      await exercicios().salvarSeries(u.id, hoje.id, 'Supino', [
+        { reps: 10, pesoG: 50000, tipo: SetKind.NORMAL, feita: true },
+        { reps: 8, pesoG: 50000, tipo: SetKind.NORMAL, feita: false },
+      ]);
+
+      const r = await exercicios().ultimaVez(u.id, await idDoExercicio(u.id, 'Supino'));
+
+      expect(r.dia).toBe('2026-09-10');
+      expect(r.series).toEqual([saida(10, 50000)]);
     });
 
     describe('ao fechar o treino', () => {

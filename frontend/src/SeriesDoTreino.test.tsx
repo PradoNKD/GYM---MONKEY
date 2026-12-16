@@ -370,6 +370,40 @@ describe("check da serie (treino aberto)", () => {
     expect(onGuardar).not.toHaveBeenCalled();
   });
 
+  // O editor continua aberto quando o treino fecha: so o check some. A serie
+  // que nasceu sem check tem de ir como feita, que e o que a tela mostra.
+  it("editor aberto no check-out salva tudo como feito", async () => {
+    const props = {
+      nome: "Rosca",
+      series: [] as Serie[],
+      ultimaVez: null,
+      salvando: false,
+      onSalvar: vi.fn(),
+      onGuardar: vi.fn(),
+      onCancelar: vi.fn(),
+    };
+    const { rerender } = render(<EditorDeExercicio {...props} comCheck />);
+    await userEvent.click(screen.getByRole("button", { name: "Série" }));
+
+    rerender(<EditorDeExercicio {...props} comCheck={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(props.onSalvar).toHaveBeenCalledWith([s(10, null), s(10, null)]);
+  });
+
+  it("com alguma serie marcada, o repetir some", async () => {
+    editor({
+      comCheck: true,
+      series: [s(10, 40000, "NORMAL", false)],
+      ultimaVez: { dia: "2026-12-09", series: [s(10, 40000)] },
+    });
+    expect(screen.getByRole("button", { name: /Repetir/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+
+    expect(screen.queryByRole("button", { name: /Repetir/ })).not.toBeInTheDocument();
+  });
+
   it("repetir a ultima vez traz as series por fazer", async () => {
     const { onSalvar } = editor({
       comCheck: true,

@@ -42,11 +42,16 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
 - Cada série tem **✓ de feita** (`done`). Com o treino **aberto**, a série nova
   nasce sem ✓, e marcar ✓ salva a lista na hora, sem fechar o editor. Mexer numa
   série já marcada (carga, repetições, tipo, remover) também salva na hora; a
-  série sem ✓ só vai no próximo salvar.
+  série sem ✓ só vai no próximo salvar. Com alguma série marcada, o botão
+  "Repetir" some: ele trocaria a lista inteira por séries sem ✓.
 - Depois do check-out não há ✓ na tela. O servidor grava como feita a série que
   chega sem marcação, e **não grava** a que chega marcada como não feita: é a
   gravação atrasada de um ✓, que saiu antes do check-out e chegou depois, e
   gravá-la traria de volta a série que o finalizar acabou de descartar.
+- **Editor aberto no check-out salva tudo como feito.** O editor continua na
+  tela quando o treino fecha; só a coluna ✓ some. A partir daí, o "Salvar" manda
+  toda série como feita, que é o que a tela mostra, inclusive a que nasceu sem
+  ✓ antes do check-out. É o caminho de quem digita tudo e salva no fim.
 - **Série que conta** (`serieQueConta`) = feita e não de aquecimento. Só ela
   entra em progressão, recorde e, depois, no XP.
 - **Ao finalizar o treino**, e também no fechamento automático de treino
@@ -129,9 +134,20 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   nova. A resposta que chega por último não desfaz um toque mais recente.
 - ✓ com outra série do exercício sem repetição: o servidor recusaria a lista
   inteira, então o ✓ fica marcado na tela e vai no próximo salvar.
-- Tocar ✓ e logo em seguida "Finalizar": o PUT do ✓ pode chegar com o treino já
-  fechado. As séries marcadas entram como feitas, e as sem ✓ daquele exercício
-  ficam de fora, como se o finalizar as tivesse descartado.
+- Tocar ✓ e logo em seguida "Finalizar": os dois podem chegar juntos. O PUT
+  lê se o treino está aberto **dentro** da transação, com a linha do treino
+  travada (`for update`). Um finalizar ao mesmo tempo espera o PUT terminar (e
+  então descarta as séries sem ✓ que ele gravou), ou termina antes e o PUT já
+  vê o treino fechado e deixa de fora as séries sem ✓. Nunca sobra série sem ✓
+  em treino fechado.
+- A mesma trava faz dois PUTs do mesmo treino (duas abas, dois aparelhos)
+  esperarem um pelo outro. Antes, cada um apagava sem ver o outro, e os dois
+  inseriam: as séries duplicavam.
+- O aviso de "séries sem ✓" conta o que está no servidor. Com a gravação de um
+  ✓ ainda a caminho, ele inclui a série recém-marcada; quando a gravação volta e
+  a conta zera, o aviso some sozinho. O botão "Finalizar" não espera a gravação,
+  porque as chamadas não têm tempo-limite e, com sinal ruim, ele ficaria
+  travado; a trava no banco já garante o resultado.
 - Bug real consertado na entrega: linhas de série chaveadas por índice faziam o
   campo mostrar a carga do vizinho ao remover a série do meio. Cada série tem id
   próprio enquanto se edita; há teste de regressão.

@@ -44,9 +44,21 @@ const novoId = () => `s${++sequencia}`;
 const comId = (series: Serie[]): SerieLocal[] =>
   series.map((s) => ({ ...s, _id: novoId() }));
 
-/** Tira a identidade local: o servidor nao tem o que fazer com ela. */
-const semId = (series: SerieLocal[]): Serie[] =>
-  series.map((s) => ({ reps: s.reps, pesoG: s.pesoG, tipo: s.tipo, feita: s.feita }));
+/**
+ * Tira a identidade local: o servidor nao tem o que fazer com ela.
+ *
+ * Sem check na tela (depois do check-out), toda serie vai como feita, que e o
+ * que a tela mostra. Isso inclui a serie que nasceu sem check num editor que
+ * ficou aberto durante o check-out: mandada como nao feita, o servidor a
+ * descartaria em silencio, e o exercicio sumiria ao tocar em Salvar.
+ */
+const semId = (series: SerieLocal[], comCheck: boolean): Serie[] =>
+  series.map((s) => ({
+    reps: s.reps,
+    pesoG: s.pesoG,
+    tipo: s.tipo,
+    feita: comCheck ? s.feita : true,
+  }));
 
 /** Serie sem repeticao nao pode ir ao servidor (reps de 1 a 200). */
 const todasValidas = (series: Serie[]) => series.every((s) => s.reps > 0);
@@ -243,7 +255,7 @@ export function EditorDeExercicio({
     setLista(atualizada);
     // Com alguma serie sem repeticao o servidor recusaria a lista inteira; a
     // mudanca fica na tela e vai junto no proximo salvar.
-    if (comCheck && salvarJa && todasValidas(atualizada)) onGuardar?.(semId(atualizada));
+    if (comCheck && salvarJa && todasValidas(atualizada)) onGuardar?.(semId(atualizada, comCheck));
   }
 
   function marcar(i: number) {
@@ -266,8 +278,11 @@ export function EditorDeExercicio({
     );
   }
 
-  const podeRepetir = (ultimaVez?.series.length ?? 0) > 0;
-  const semAnterior = !podeRepetir;
+  const temAnterior = (ultimaVez?.series.length ?? 0) > 0;
+  const semAnterior = !temAnterior;
+  // Repetir troca a lista inteira por series sem check: com alguma ja marcada,
+  // ele apagaria o que a pessoa acabou de fazer.
+  const podeRepetir = temAnterior && !(comCheck && lista.some((s) => s.feita));
 
   return (
     <div className="exercicio-editor">
@@ -345,7 +360,7 @@ export function EditorDeExercicio({
         type="button"
         className="btn btn--pequeno"
         disabled={salvando || !todasValidas(lista)}
-        onClick={() => onSalvar(semId(lista))}
+        onClick={() => onSalvar(semId(lista, comCheck))}
       >
         <Check size={16} />
         {salvando ? "Salvando..." : "Salvar"}

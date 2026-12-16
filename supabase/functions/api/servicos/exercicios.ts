@@ -99,13 +99,26 @@ export class Exercicios {
    * serie que o finalizar acabou de descartar.
    */
   async salvarSeries(userId: string, sessionId: string, nomeDoExercicio: string, series: SerieEntrada[]) {
-    const sessao = await this.sessaoDoUsuario(userId, sessionId);
+    await this.sessaoDoUsuario(userId, sessionId);
     this.validar(series);
     const ex = await this.acharOuCriar(userId, nomeDoExercicio);
-    const aberta = sessao.status === SessionStatus.OPEN;
-    const paraGravar = aberta ? series : series.filter((s) => s.feita !== false);
 
     await this.db.transaction(async (tx) => {
+      // O status e lido AQUI, com a linha do treino travada. Um finalizar ao
+      // mesmo tempo espera este PUT terminar (e depois apaga as series sem check
+      // que ele gravou), ou termina antes e este PUT ja ve o treino fechado.
+      // Lido fora da transacao, o PUT podia ver o treino aberto, o finalizar
+      // fechar e descartar, e o PUT regravar serie sem check num treino ja
+      // fechado. A trava tambem impede dois PUTs do mesmo treino de apagarem
+      // um sem ver o outro e duplicarem as series.
+      const [atual] = await tx
+        .select({ status: workoutSession.status })
+        .from(workoutSession)
+        .where(eq(workoutSession.id, sessionId))
+        .for('update');
+      const aberta = atual.status === SessionStatus.OPEN;
+      const paraGravar = aberta ? series : series.filter((s) => s.feita !== false);
+
       await tx
         .delete(exerciseSet)
         .where(and(eq(exerciseSet.sessionId, sessionId), eq(exerciseSet.exerciseId, ex.id)));

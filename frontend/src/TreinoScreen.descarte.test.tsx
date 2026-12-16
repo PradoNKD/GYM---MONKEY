@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TreinoScreen } from "./TreinoScreen";
 import type { ResumoSessoes, Sessao } from "./types";
@@ -14,10 +14,15 @@ import type { ResumoSessoes, Sessao } from "./types";
  * em TreinoScreen.test.tsx.
  */
 let pendentesDoDuble = 0;
+/** Deixa o teste mudar a conta depois de montar, como uma gravacao que volta. */
+let informarPendentes: (n: number) => void = () => {};
 
 vi.mock("./RegistroDeSeries", () => ({
   RegistroDeSeries: ({ onPendentes }: { onPendentes?: (n: number) => void }) => {
-    useEffect(() => onPendentes?.(pendentesDoDuble), [onPendentes]);
+    useEffect(() => {
+      informarPendentes = (n) => onPendentes?.(n);
+      onPendentes?.(pendentesDoDuble);
+    }, [onPendentes]);
     return null;
   },
 }));
@@ -120,6 +125,19 @@ describe("finalizar com serie sem check", () => {
 
     expect(onAlternar).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  // A gravacao de um check em voo volta e zera a conta com o aviso aberto.
+  it("o aviso some sozinho se a conta zerar, e finalizar volta a ser direto", async () => {
+    const { onAlternar } = montar(1);
+
+    await userEvent.click(finalizar());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    act(() => informarPendentes(0));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await userEvent.click(finalizar());
+    expect(onAlternar).toHaveBeenCalledTimes(1);
   });
 
   it("confirmar finaliza", async () => {
