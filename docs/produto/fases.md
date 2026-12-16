@@ -4,7 +4,7 @@ type: nota
 tags: [produto, supabase, treino, gamificacao]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-14
+updated: 2026-12-16
 summary: Fase 0 (Supabase e fim do congelamento), Fase 1 (rotinas estilo Hevy) e Fase 2 (APEX — XP, níveis, missões e ranking), nesta ordem.
 ---
 
@@ -37,7 +37,7 @@ Ordem confirmada com o dono em 2026-12-14
 |---|---|---|
 | 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **feito** (PR #27, 2026-12-14) |
 | 2 | Troca de marca para APEX ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)) | **feito** (PR #30, 2026-12-14) |
-| 3 | Fase 1 — treinos no estilo Hevy | próxima |
+| 3 | Fase 1 — treinos no estilo Hevy ([plano](../decisoes/2026-12-16-plano-da-fase-1.md)) | **em andamento** (plano em 2026-12-16) |
 | 4 | Fase 2 — APEX: XP e níveis → missões → ranking | a fazer |
 | — | Faxina: apagar `backend/` e o código antigo; reescrever o `README.md` da raiz | por volta de 21/12, depois do backup do Neon |
 
@@ -100,10 +100,24 @@ cold start da Edge Function a medir no `dev` antes do corte.
 
 ## Fase 1 — Treinos no estilo Hevy
 
-Construída sobre a [Fase B](../regras/series-e-cargas-fase-b.md).
+Construída sobre a [Fase B](../regras/series-e-cargas-fase-b.md). Entregue em
+cinco PRs, nesta ordem ([plano](../decisoes/2026-12-16-plano-da-fase-1.md),
+2026-12-16):
+
+| # | PR | Situação |
+|---|---|---|
+| 1 | Séries com tipo, ✓ e coluna ANTERIOR | próximo |
+| 2 | Rotinas (fichas) | a fazer |
+| 3 | Começar pela rotina, com descanso automático | a fazer |
+| 4 | Recordes por exercício, com aviso no treino | a fazer |
+| 5 | Resumo ao finalizar, para compartilhar | a fazer |
+
+Regras do dono: meta de repetições como número ou faixa (`10` ou `8-12`); série
+sem ✓ é descartada com aviso ao finalizar, e só série com ✓ conta para volume,
+recorde e XP. O que cada item abaixo pede:
 
 1. **Rotinas (fichas):** nome, exercícios em ordem, meta de séries × reps
-   (carga opcional). Criar do zero ou salvar um treino feito como rotina.
+   (número ou faixa; carga opcional). Criar do zero ou salvar um treino feito como rotina.
 2. **Começar pela rotina** é o check-in: séries montadas, coluna **ANTERIOR**
    preenchida, um ✓ por série.
 3. **Tipo de série:** aquecimento, normal, drop, falha. Aquecimento fica fora de
