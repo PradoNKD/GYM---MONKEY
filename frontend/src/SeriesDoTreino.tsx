@@ -256,11 +256,16 @@ export function EditorDeExercicio({
   // servidor conhecia sem check acabaram de ser descartadas (a pessoa confirmou
   // no aviso), entao saem da tela tambem: senao o editor mostraria uma serie que
   // o treino ja nao tem. Ajustado no render, e nao num efeito, como o React
-  // recomenda para estado que depende de uma prop que mudou.
+  // recomenda para estado que depende de uma prop que mudou. O foco da ultima
+  // linha desliga junto: tirada a ultima, a de cima viraria a ultima e puxaria
+  // o foco, rolando a tela (e abrindo o teclado) sem a pessoa ter tocado nela.
   const [comCheckAntes, setComCheckAntes] = useState(comCheck);
   if (comCheckAntes !== comCheck) {
     setComCheckAntes(comCheck);
-    if (!comCheck) setLista(semAsDescartadas(lista));
+    if (!comCheck) {
+      setLista(semAsDescartadas(lista));
+      setFocarUltima(false);
+    }
   }
 
   // Serie nova herda a anterior: 4x10 com 40kg vira digitar uma vez e tocar +.

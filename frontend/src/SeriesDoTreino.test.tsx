@@ -453,6 +453,22 @@ describe("check da serie (treino aberto)", () => {
       expect(onSalvar).toHaveBeenCalledWith([s(10, null), s(10, null)]);
     });
 
+    it("tirar a ultima linha no check-out nao puxa o foco para a de cima", async () => {
+      const onGuardar = vi.fn();
+      const { rerender } = render(
+        <EditorDeExercicio {...props} series={[]} onSalvar={vi.fn()} onGuardar={onGuardar} comCheck />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Série" }));
+      await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+
+      rerender(
+        <EditorDeExercicio {...props} series={[]} onSalvar={vi.fn()} onGuardar={onGuardar} comCheck={false} />,
+      );
+
+      expect(screen.queryByLabelText("Repetições da série 2")).not.toBeInTheDocument();
+      expect(campoReps(1)).not.toHaveFocus();
+    });
+
     it("o repetir traz series que o servidor ainda nao conhece", async () => {
       const onSalvar = vi.fn();
       const ultimaVez = { dia: "2026-12-09", series: [s(10, 40000), s(8, 40000)] };
