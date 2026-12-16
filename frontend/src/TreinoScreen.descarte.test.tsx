@@ -136,6 +136,13 @@ describe("finalizar com serie sem check", () => {
     act(() => informarPendentes(0));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // A pessoa segue treinando e desmarca uma serie: o aviso nao volta sem
+    // um novo toque em Finalizar.
+    act(() => informarPendentes(1));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(finalizar()).toBeEnabled();
+
+    act(() => informarPendentes(0));
     await userEvent.click(finalizar());
     expect(onAlternar).toHaveBeenCalledTimes(1);
   });

@@ -145,7 +145,8 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   inseriam: as séries duplicavam.
 - O aviso de "séries sem ✓" conta o que está no servidor. Com a gravação de um
   ✓ ainda a caminho, ele inclui a série recém-marcada; quando a gravação volta e
-  a conta zera, o aviso some sozinho. O botão "Finalizar" não espera a gravação,
+  a conta zera, o aviso fecha de vez e só volta com um novo toque em
+  "Finalizar". O botão "Finalizar" não espera a gravação,
   porque as chamadas não têm tempo-limite e, com sinal ruim, ele ficaria
   travado; a trava no banco já garante o resultado.
 - Bug real consertado na entrega: linhas de série chaveadas por índice faziam o

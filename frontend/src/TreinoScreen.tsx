@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Check, Hourglass, RotateCcw } from "lucide-react";
 import {
   ConviteDeRecomeco,
@@ -83,7 +83,13 @@ export function TreinoScreen({
   const [confirmando, setConfirmando] = useState(false);
   // A conta vem do servidor: com a gravacao de um check ainda a caminho, ela
   // inclui a serie recem-marcada. Quando a gravacao volta e zera a conta, o
-  // aviso some sozinho em vez de anunciar "0 series".
+  // aviso fecha de vez, em vez de anunciar "0 series" -- e nao reaparece
+  // sozinho se a conta subir de novo, sem a pessoa ter tocado em Finalizar.
+  // Callback estavel: o efeito do RegistroDeSeries depende da identidade dele.
+  const aoMudarPendentes = useCallback((n: number) => {
+    setPendentes(n);
+    if (n === 0) setConfirmando(false);
+  }, []);
   const avisando = confirmando && emAndamento !== null && pendentes > 0;
 
   function aoTocarNoBotao() {
@@ -262,7 +268,7 @@ export function TreinoScreen({
         <RegistroDeSeries
           sessionId={sessaoDeSeries}
           emAndamento={emAndamento?.id === sessaoDeSeries}
-          onPendentes={setPendentes}
+          onPendentes={aoMudarPendentes}
         />
       )}
     </>
