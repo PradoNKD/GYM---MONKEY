@@ -24,6 +24,15 @@ export const SessionSource = {
 } as const;
 export type SessionSource = (typeof SessionSource)[keyof typeof SessionSource];
 
+/** Tipo de serie (Fase 1). Aquecimento fica fora de volume, progressao e recorde. */
+export const SetKind = {
+  AQUECIMENTO: 'AQUECIMENTO',
+  NORMAL: 'NORMAL',
+  DROP: 'DROP',
+  FALHA: 'FALHA',
+} as const;
+export type SetKind = (typeof SetKind)[keyof typeof SetKind];
+
 export const WorkoutType = {
   PEITO: 'PEITO',
   COSTAS: 'COSTAS',

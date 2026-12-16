@@ -12,6 +12,8 @@
  * decide se dois nomes sao o mesmo exercicio.
  */
 
+import { SetKind } from './enums.ts';
+
 export const NOME_MAX = 60;
 export const REPS_MIN = 1;
 export const REPS_MAX = 200;
@@ -90,6 +92,18 @@ export function cargaMaxima(series: Serie[]): number | null {
   const comCarga = series.filter((s) => s.pesoG !== null).map((s) => s.pesoG as number);
 
   return comCarga.length > 0 ? Math.max(...comCarga) : null;
+}
+
+/**
+ * A serie que conta: feita (com check) e que nao e aquecimento.
+ *
+ * So ela entra em volume, progressao e recorde -- e, na Fase 2, no XP. O
+ * aquecimento existe para preparar o corpo, nao para medir evolucao: contar
+ * 10 x 20 kg de aquecimento inflaria o volume e puxaria a "melhor serie" para
+ * baixo. Serie sem check e plano, nao treino feito.
+ */
+export function serieQueConta(s: { tipo: SetKind; feita: boolean }): boolean {
+  return s.feita && s.tipo !== SetKind.AQUECIMENTO;
 }
 
 export type SerieDeUmDia = Serie & { dia: string };

@@ -13,7 +13,7 @@ import { sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { Db } from '../_shared/db/conexao.ts';
-import { Role, WorkoutType } from '../_shared/regras/enums.ts';
+import { Role, SetKind, WorkoutType } from '../_shared/regras/enums.ts';
 import { NOME_MAX, PESO_MAX_G, REPS_MAX, REPS_MIN, SERIES_MAX_POR_EXERCICIO } from '../_shared/regras/exercicios.ts';
 import { ESFORCO_MAX, ESFORCO_MIN, MAX_TIPOS, NOTA_MAX, type RegistroEntrada } from '../_shared/regras/registro.ts';
 import { META_MAX, META_MIN } from '../_shared/regras/semanas.ts';
@@ -183,6 +183,9 @@ export function criarApp(deps: Dependencias) {
         checar: listaDeObjetos(SERIES_MAX_POR_EXERCICIO, {
           reps: { checar: inteiro(REPS_MIN, REPS_MAX) },
           pesoG: { aceitaNulo: true, checar: inteiro(0, PESO_MAX_G) },
+          // Opcionais por causa da tela antiga em cache: sem eles, NORMAL e feita.
+          tipo: { opcional: true, checar: umDe(Object.values(SetKind)) },
+          feita: { opcional: true, checar: booleano },
         }),
       },
     });

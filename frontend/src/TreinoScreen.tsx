@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { Check, Hourglass, RotateCcw } from "lucide-react";
 import {
   ConviteDeRecomeco,
@@ -75,6 +76,30 @@ export function TreinoScreen({
 }) {
   const emAndamento = resumo?.emAndamento ?? null;
   const conquistas = resumo?.conquistas;
+
+  // Series sem check no treino aberto: o servidor as descarta ao finalizar, e
+  // a pessoa precisa saber disso ANTES do toque, nao depois.
+  const [pendentes, setPendentes] = useState(0);
+  const [confirmando, setConfirmando] = useState(false);
+  // A conta vem do servidor: com a gravacao de um check ainda a caminho, ela
+  // inclui a serie recem-marcada. Quando a gravacao volta e zera a conta, o
+  // aviso fecha de vez, em vez de anunciar "0 series" -- e nao reaparece
+  // sozinho se a conta subir de novo, sem a pessoa ter tocado em Finalizar.
+  // Callback estavel: o efeito do RegistroDeSeries depende da identidade dele.
+  const aoMudarPendentes = useCallback((n: number) => {
+    setPendentes(n);
+    if (n === 0) setConfirmando(false);
+  }, []);
+  const avisando = confirmando && emAndamento !== null && pendentes > 0;
+
+  function aoTocarNoBotao() {
+    if (emAndamento && pendentes > 0) {
+      setConfirmando(true);
+      return;
+    }
+    setConfirmando(false);
+    onAlternar();
+  }
 
   // O treino de agora, ou o que acabou de ser fechado.
   const sessaoDeSeries = emAndamento?.id ?? registro?.sessao.id ?? null;
@@ -171,11 +196,39 @@ export function TreinoScreen({
       <button
         type="button"
         className={`btn ${emAndamento ? "btn--checkout" : "btn--checkin"}`}
-        onClick={onAlternar}
-        disabled={carregando || enviando || podeRecarregar}
+        onClick={aoTocarNoBotao}
+        disabled={carregando || enviando || podeRecarregar || avisando}
       >
         {enviando ? "Registrando..." : emAndamento ? "Finalizar treino" : "Começar treino"}
       </button>
+
+      {/* Aviso antes de finalizar com serie sem check (decisao de 2026-12-16):
+          so serie marcada conta, e a sem marca some com o check-out. Voltar e
+          a saida segura, por isso vem primeiro. */}
+      {avisando && (
+        <div className="confirmar-descarte" role="alertdialog" aria-labelledby="confirmar-descarte-texto">
+          <p id="confirmar-descarte-texto">
+            {pendentes === 1
+              ? "1 série está sem ✓ e será descartada ao finalizar."
+              : `${pendentes} séries estão sem ✓ e serão descartadas ao finalizar.`}
+          </p>
+          <div className="confirmar-descarte-acoes">
+            <button type="button" className="btn-mini" onClick={() => setConfirmando(false)}>
+              Voltar
+            </button>
+            <button
+              type="button"
+              className="btn-mini btn-mini--perigo"
+              onClick={() => {
+                setConfirmando(false);
+                onAlternar();
+              }}
+            >
+              Finalizar e descartar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Aparece so quando ficou PROVADO que o toque nao valeu -- o servidor foi
           consultado e o estado nao mudou. Sem essa prova, oferecer "tentar de
@@ -211,7 +264,13 @@ export function TreinoScreen({
        *
        * No instante seguinte ao check-out ela segue disponivel, para o ultimo
        * exercicio ainda caber. */}
-      {sessaoDeSeries && <RegistroDeSeries sessionId={sessaoDeSeries} />}
+      {sessaoDeSeries && (
+        <RegistroDeSeries
+          sessionId={sessaoDeSeries}
+          emAndamento={emAndamento?.id === sessaoDeSeries}
+          onPendentes={aoMudarPendentes}
+        />
+      )}
     </>
   );
 }

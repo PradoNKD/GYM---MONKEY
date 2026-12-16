@@ -5,7 +5,7 @@ tags: [treino, produto]
 status: vigente
 date: 2026-08-25
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-16
 summary: Registro leve primeiro (Fase A — tipo, esforço, nota); séries, cargas e PRs (Fase B) só depois. O portão da Fase B mudou em 2026-09-16.
 ---
 
@@ -42,7 +42,11 @@ evidência de uso.
 - **Atualização em 2026-09-16:** o portão "só com adesão" virou "você quer?" —
   ver [portão da Fase B](2026-09-16-portao-da-fase-b-vira-voce-quer.md). A Fase
   B foi entregue no mesmo dia.
+- **Atualização em 2026-12-16:** o esforço de 1 a 5 deixa de ser perguntado
+  (o app passa a calcular a intensidade) e a nota vira uma observação curta.
+  Ver [Fase 1 revista](2026-12-16-fase-1-revista-sugestoes-e-esforco.md).
 
 ## Relacionadas
 
 - [Séries e cargas — Fase B](../regras/series-e-cargas-fase-b.md)
+- [Fase 1 revista — sugestões por grupo e esforço calculado](2026-12-16-fase-1-revista-sugestoes-e-esforco.md)

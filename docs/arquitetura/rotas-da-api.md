@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, backend, auth]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-14
+updated: 2026-12-16
 summary: Todas as rotas dos controllers do NestJS — método, caminho, autenticação e o que cada uma faz, incluindo as leituras que escrevem.
 ---
 
@@ -52,8 +52,8 @@ corpo → 400) e pelo throttler `default` (30/min por IP, por rota).
 
 | Método | Caminho | Faz |
 |---|---|---|
-| `GET` | `/sessions?cursor=&limite=` | Histórico paginado por cursor (1–50, padrão 20) **+ resumo** da home: treino em andamento, streak diária e recorde, semana, meta (`SemanasService.resumo`), conquistas novas, `freshStart`, regras. **Escreve:** fecha sessões abandonadas, fecha semanas pendentes, aplica meta agendada e grava conquistas |
-| `POST` | `/sessions/toggle` | Abre ou fecha o treino; horário do servidor. 400 em cooldown |
+| `GET` | `/sessions?cursor=&limite=` | Histórico paginado por cursor (1–50, padrão 20) **+ resumo** da home: treino em andamento, streak diária e recorde, semana, meta (`SemanasService.resumo`), conquistas novas, `freshStart`, regras. **Escreve:** fecha sessões abandonadas (apagando as séries sem ✓), fecha semanas pendentes, aplica meta agendada e grava conquistas |
+| `POST` | `/sessions/toggle` | Abre ou fecha o treino; horário do servidor. 400 em cooldown. Ao fechar, apaga as séries sem ✓ na mesma transação |
 | `GET` | `/sessions/semanas` | Semanas fechadas (até 12), depois de fechar as pendentes |
 | `GET` | `/sessions/mapa` | Janela e dias com treino contável para o [mapa do ano](../regras/mapa-do-ano.md) |
 | `GET` | `/sessions/conquistas` | Catálogo completo de marcos e recordes (avalia antes) |
@@ -71,9 +71,9 @@ Não existe `DELETE` de sessão, de propósito.
 |---|---|---|
 | `GET` | `/exercicios` | Catálogo da pessoa, mais usados primeiro (autocompletar) |
 | `GET` | `/exercicios/:id/progressao` | Pontos por dia e recorde de carga |
-| `GET` | `/exercicios/:id/ultima-vez?ignorar=<sessionId>` | Último treino com o exercício (base do "repetir") |
+| `GET` | `/exercicios/:id/ultima-vez?ignorar=<sessionId>` | Último treino com o exercício, só séries feitas (base do "repetir" e da coluna ANTERIOR) |
 | `GET` | `/exercicios/treino/:sessionId` | Séries do treino, agrupadas por exercício |
-| `PUT` | `/exercicios/treino/:sessionId` | Substitui as séries de um exercício no treino (idempotente); cria o exercício se o nome é novo |
+| `PUT` | `/exercicios/treino/:sessionId` | Substitui as séries de um exercício no treino (idempotente); cria o exercício se o nome é novo. Cada série aceita `tipo` e `feita` opcionais; com o treino fechado, a série sem `feita` é gravada como feita e a com `feita: false` não é gravada |
 | `DELETE` | `/exercicios/treino/:sessionId/:exerciseId` | Tira o exercício do treino |
 
 Ver [séries e cargas](../regras/series-e-cargas-fase-b.md).

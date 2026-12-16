@@ -5,7 +5,7 @@ tags: [treino, dados]
 status: vigente
 date: 2026-09-16
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-16
 summary: Sem lista curada — o nome digitado vira exercício da pessoa e sugestão para sempre, com slug normalizado e unicidade garantida pelo banco.
 ---
 
@@ -48,8 +48,13 @@ acima.
 - Variações reais de nome ("supino reto" × "supino com barra") continuam sendo
   exercícios diferentes — a normalização só une grafias.
 - As rotinas da [Fase 1](../produto/fases.md) partem deste catálogo.
+- **Atualização em 2026-12-16:** entra uma lista base de exercícios por grupo
+  muscular, **só como sugestão**. Escolher um nome dela cria o exercício da
+  pessoa como hoje, e digitar continua livre. Ver
+  [Fase 1 revista](2026-12-16-fase-1-revista-sugestoes-e-esforco.md).
 
 ## Relacionadas
 
 - [Séries e cargas — Fase B](../regras/series-e-cargas-fase-b.md)
 - [Peso em gramas inteiro](2026-09-16-peso-em-gramas-inteiro.md)
+- [Fase 1 revista — sugestões por grupo e esforço calculado](2026-12-16-fase-1-revista-sugestoes-e-esforco.md)
