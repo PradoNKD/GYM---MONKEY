@@ -37,7 +37,7 @@ Ordem confirmada com o dono em 2026-12-14
 |---|---|---|
 | 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **feito** (PR #27, 2026-12-14) |
 | 2 | Troca de marca para APEX ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)) | **feito** (PR #30, 2026-12-14) |
-| 3 | Fase 1 — treinos no estilo Hevy ([plano](../decisoes/2026-12-16-plano-da-fase-1.md), [revisão](../decisoes/2026-12-16-fase-1-revista-sugestoes-e-esforco.md)) | **em andamento** (seis PRs; o 1 aberto, aguardando a produção e o merge) |
+| 3 | Fase 1 — treinos no estilo Hevy ([plano](../decisoes/2026-12-16-plano-da-fase-1.md), [revisão](../decisoes/2026-12-16-fase-1-revista-sugestoes-e-esforco.md)) | **em andamento** (seis PRs; o 1 já na produção, falta o merge) |
 | 4 | Fase 2 — APEX: XP e níveis → missões → ranking | a fazer |
 | — | Faxina: apagar `backend/` e o código antigo; reescrever o `README.md` da raiz | por volta de 21/12, depois do backup do Neon |
 
@@ -107,7 +107,7 @@ ambos de 2026-12-16):
 
 | # | PR | Situação |
 |---|---|---|
-| 1 | Séries com tipo, ✓ e coluna ANTERIOR | PR aberto em 2026-12-16; função e banco no `dev`; produção antes do merge |
+| 1 | Séries com tipo, ✓ e coluna ANTERIOR | PR #32, aprovado pelo revisor; migration e função (versão 3) na produção em 2026-12-16; falta o merge |
 | 2 | Exercícios sugeridos por grupo, no "+ Exercício" do treino e no cartão ao finalizar; observação curta; sai o esforço de 1 a 5 | a fazer |
 | 3 | Rotinas (fichas), com nota por exercício e salvar treino como rotina | a fazer |
 | 4 | Treino pela rotina: descanso automático, topo com duração e volume, trocar e reordenar | a fazer |
