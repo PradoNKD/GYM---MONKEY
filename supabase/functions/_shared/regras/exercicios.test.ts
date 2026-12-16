@@ -1,5 +1,6 @@
 import { describe, it } from '@std/testing/bdd';
 import { expect } from '@std/expect';
+import { SetKind } from './enums.ts';
 import {
   cargaMaxima,
   formatarPeso,
@@ -10,6 +11,7 @@ import {
   normalizar,
   progressao,
   recorde,
+  serieQueConta,
   volume,
 } from './exercicios.ts';
 
@@ -170,5 +172,23 @@ describe('recorde', () => {
 
   it('sem pontos, sem recorde', () => {
     expect(recorde([])).toBeNull();
+  });
+});
+
+describe('serieQueConta', () => {
+  it('serie feita de trabalho conta: normal, drop e falha', () => {
+    for (const tipo of [SetKind.NORMAL, SetKind.DROP, SetKind.FALHA]) {
+      expect(serieQueConta({ tipo, feita: true })).toBe(true);
+    }
+  });
+
+  it('aquecimento nunca conta, mesmo feito', () => {
+    expect(serieQueConta({ tipo: SetKind.AQUECIMENTO, feita: true })).toBe(false);
+  });
+
+  it('serie sem check nao conta, de tipo nenhum', () => {
+    for (const tipo of Object.values(SetKind)) {
+      expect(serieQueConta({ tipo, feita: false })).toBe(false);
+    }
   });
 });

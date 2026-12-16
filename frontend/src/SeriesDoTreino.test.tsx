@@ -2,12 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorDeExercicio, SeriesDoTreino } from "./SeriesDoTreino";
-import type { Exercicio, ExercicioDoTreino, Serie } from "./types";
+import { resumoDoExercicio, seloDaSerie, textoDaAnterior } from "./series";
+import type { Exercicio, ExercicioDoTreino, Serie, TipoDeSerie } from "./types";
 
-const s = (reps: number, pesoG: number | null): Serie => ({ reps, pesoG });
+const s = (
+  reps: number,
+  pesoG: number | null,
+  tipo: TipoDeSerie = "NORMAL",
+  feita = true,
+): Serie => ({ reps, pesoG, tipo, feita });
 
 function editor(over: Partial<Parameters<typeof EditorDeExercicio>[0]> = {}) {
   const onSalvar = vi.fn();
+  const onGuardar = vi.fn();
   render(
     <EditorDeExercicio
       nome="Supino reto"
@@ -15,11 +22,12 @@ function editor(over: Partial<Parameters<typeof EditorDeExercicio>[0]> = {}) {
       ultimaVez={null}
       salvando={false}
       onSalvar={onSalvar}
+      onGuardar={onGuardar}
       onCancelar={vi.fn()}
       {...over}
     />,
   );
-  return { onSalvar };
+  return { onSalvar, onGuardar };
 }
 
 const campoCarga = (n: number) =>
@@ -49,7 +57,7 @@ describe("EditorDeExercicio", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(onSalvar).toHaveBeenCalledWith([{ reps: 10, pesoG: 40000 }]);
+    expect(onSalvar).toHaveBeenCalledWith([s(10, 40000)]);
   });
 
   // parseFloat("42,5") devolveria 42 e a fracao sumiria em silencio.
@@ -59,7 +67,7 @@ describe("EditorDeExercicio", () => {
     await userEvent.type(campoCarga(1), "42,5");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(onSalvar).toHaveBeenCalledWith([{ reps: 10, pesoG: 42500 }]);
+    expect(onSalvar).toHaveBeenCalledWith([s(10, 42500)]);
   });
 
   it("campo de carga vazio e peso do corpo, e salva", async () => {
@@ -67,7 +75,7 @@ describe("EditorDeExercicio", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(onSalvar).toHaveBeenCalledWith([{ reps: 8, pesoG: null }]);
+    expect(onSalvar).toHaveBeenCalledWith([s(8, null)]);
   });
 
   /**
@@ -87,10 +95,7 @@ describe("EditorDeExercicio", () => {
     expect(campoReps(2).value).toBe("8");
 
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(onSalvar).toHaveBeenCalledWith([
-      { reps: 12, pesoG: 40000 },
-      { reps: 8, pesoG: 50000 },
-    ]);
+    expect(onSalvar).toHaveBeenCalledWith([s(12, 40000), s(8, 50000)]);
   });
 
   describe("repetir a ultima vez", () => {
@@ -111,10 +116,7 @@ describe("EditorDeExercicio", () => {
       expect(campoCarga(2).value).toBe("42,5");
 
       await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-      expect(onSalvar).toHaveBeenCalledWith([
-        { reps: 10, pesoG: 40000 },
-        { reps: 8, pesoG: 42500 },
-      ]);
+      expect(onSalvar).toHaveBeenCalledWith([s(10, 40000), s(8, 42500)]);
     });
 
     it("mostra o resumo do que vai repetir", () => {
@@ -215,5 +217,149 @@ describe("SeriesDoTreino", () => {
     await userEvent.type(screen.getByLabelText("Nome do exercício"), "Supino reto");
 
     expect(screen.queryByRole("button", { name: /Usar/ })).not.toBeInTheDocument();
+  });
+});
+
+// Fase 1, PR 1: tipo de serie, check e coluna ANTERIOR.
+describe("selo e coluna ANTERIOR", () => {
+  it("numera so as series normais e mostra a letra dos outros tipos", () => {
+    const lista = [s(12, 20000, "AQUECIMENTO"), s(10, 40000), s(10, 40000), s(8, 30000, "DROP"), s(6, 40000, "FALHA")];
+
+    expect(lista.map((_, i) => seloDaSerie(lista, i))).toEqual(["A", "1", "2", "D", "F"]);
+  });
+
+  it("escreve a anterior como carga x reps, e corpo sem carga", () => {
+    expect(textoDaAnterior(s(10, 42500))).toBe("42,5 × 10");
+    expect(textoDaAnterior(s(12, null))).toBe("corpo × 12");
+  });
+
+  it("mostra a mesma linha da ultima vez, e um toque copia os valores", async () => {
+    const { onSalvar } = editor({
+      series: [s(10, 40000), s(10, 40000)],
+      ultimaVez: { dia: "2026-12-09", series: [s(8, 45000)] },
+    });
+
+    // A segunda linha nao existia da ultima vez.
+    expect(screen.getByRole("button", { name: "Série 2 sem registro anterior" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Usar a série 1 da última vez: 45 × 8/ }));
+
+    expect(campoCarga(1).value).toBe("45");
+    expect(campoReps(1).value).toBe("8");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(onSalvar).toHaveBeenCalledWith([s(8, 45000), s(10, 40000)]);
+  });
+});
+
+describe("tipo de serie", () => {
+  it("o tipo escolhido vai junto ao salvar", async () => {
+    const { onSalvar } = editor({ series: [s(12, 20000)] });
+
+    await userEvent.selectOptions(screen.getByLabelText("Tipo da série 1"), "AQUECIMENTO");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSalvar).toHaveBeenCalledWith([s(12, 20000, "AQUECIMENTO")]);
+  });
+
+  it("serie nova e normal, mesmo depois de um aquecimento", async () => {
+    const { onSalvar } = editor({ series: [s(12, 20000, "AQUECIMENTO")] });
+
+    await userEvent.click(screen.getByRole("button", { name: "Série" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSalvar).toHaveBeenCalledWith([s(12, 20000, "AQUECIMENTO"), s(12, 20000)]);
+  });
+});
+
+describe("check da serie (treino aberto)", () => {
+  it("sem treino aberto nao ha check: tudo o que se salva conta", () => {
+    editor({ series: [s(10, 40000)] });
+
+    expect(screen.queryByRole("button", { name: /feita/ })).not.toBeInTheDocument();
+  });
+
+  it("serie nova nasce sem check", async () => {
+    const { onSalvar } = editor({ comCheck: true });
+
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSalvar).toHaveBeenCalledWith([s(10, null, "NORMAL", false)]);
+  });
+
+  // O check e o gesto de "terminei esta serie": salva na hora, sem fechar.
+  it("marcar salva na hora a lista inteira, com a serie feita", async () => {
+    const { onGuardar, onSalvar } = editor({
+      comCheck: true,
+      series: [s(10, 40000, "NORMAL", false), s(10, 40000, "NORMAL", false)],
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+
+    expect(screen.getByRole("button", { name: "Série 1 feita" })).toHaveAttribute("aria-pressed", "true");
+    expect(onGuardar).toHaveBeenCalledWith([s(10, 40000, "NORMAL", true), s(10, 40000, "NORMAL", false)]);
+    expect(onSalvar).not.toHaveBeenCalled();
+  });
+
+  it("tocar de novo desmarca", async () => {
+    const { onGuardar } = editor({ comCheck: true, series: [s(10, 40000)] });
+
+    await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+
+    expect(onGuardar).toHaveBeenLastCalledWith([s(10, 40000, "NORMAL", false)]);
+  });
+
+  it("serie sem repeticao nao pode ser marcada", async () => {
+    editor({ comCheck: true, series: [s(10, 40000, "NORMAL", false)] });
+
+    await userEvent.clear(campoReps(1));
+
+    expect(screen.getByRole("button", { name: "Série 1 feita" })).toBeDisabled();
+  });
+
+  // Com uma serie sem repeticao o servidor recusaria a lista inteira.
+  it("nao salva na hora se outra serie esta sem repeticao", async () => {
+    const { onGuardar } = editor({
+      comCheck: true,
+      series: [s(10, 40000, "NORMAL", false), s(10, 40000, "NORMAL", false)],
+    });
+
+    await userEvent.clear(campoReps(2));
+    await userEvent.click(screen.getByRole("button", { name: "Série 1 feita" }));
+
+    expect(onGuardar).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Série 1 feita" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("repetir a ultima vez traz as series por fazer", async () => {
+    const { onSalvar } = editor({
+      comCheck: true,
+      ultimaVez: { dia: "2026-12-09", series: [s(12, 20000, "AQUECIMENTO"), s(10, 40000)] },
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Repetir/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSalvar).toHaveBeenCalledWith([
+      s(12, 20000, "AQUECIMENTO", false),
+      s(10, 40000, "NORMAL", false),
+    ]);
+  });
+});
+
+describe("resumoDoExercicio", () => {
+  it("resume as series de trabalho, sem o aquecimento", () => {
+    expect(resumoDoExercicio([s(12, 20000, "AQUECIMENTO"), s(10, 40000), s(10, 40000)], false)).toBe(
+      "2x10 · 40 kg",
+    );
+  });
+
+  it("com o treino aberto, conta as series sem check", () => {
+    expect(resumoDoExercicio([s(10, 40000), s(10, 40000, "NORMAL", false)], true)).toBe(
+      "2x10 · 40 kg · 1 sem ✓",
+    );
+  });
+
+  it("so com aquecimento, resume o aquecimento", () => {
+    expect(resumoDoExercicio([s(12, 20000, "AQUECIMENTO")], false)).toBe("1x12 · 20 kg");
   });
 });

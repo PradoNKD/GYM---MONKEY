@@ -5,7 +5,7 @@
 
 import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, or, type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../../_shared/db/conexao.ts';
-import { membership, sessionCorrection, workoutSession } from '../../_shared/db/schema.ts';
+import { exerciseSet, membership, sessionCorrection, workoutSession } from '../../_shared/db/schema.ts';
 import { freshStart } from '../../_shared/regras/conquistas.ts';
 import type { WorkoutType } from '../../_shared/regras/enums.ts';
 import { janelaDoMapa } from '../../_shared/regras/mapa.ts';
@@ -73,6 +73,18 @@ export class Sessoes {
   }
 
   /**
+   * Serie sem check e plano, nao treino feito: some quando o treino fecha
+   * (decisao do dono em 2026-12-16; a tela avisa antes de finalizar). Na mesma
+   * transacao do fechamento, para nunca existir treino fechado com serie
+   * pendente.
+   */
+  private async descartarSeriesPendentes(tx: Pick<Db, 'delete'>, sessionId: string) {
+    await tx
+      .delete(exerciseSet)
+      .where(and(eq(exerciseSet.sessionId, sessionId), eq(exerciseSet.done, false)));
+  }
+
+  /**
    * Fecha sessoes esquecidas abertas ha mais de AUTO_FECHAMENTO_MIN, com o fim
    * no limite (inicio + 6h), nao em "agora". Nao e contabil.
    */
@@ -86,15 +98,18 @@ export class Sessoes {
     for (const sessao of abertas) {
       if (minutosEntre(sessao.startedAt, this.agora()) <= AUTO_FECHAMENTO_MIN) continue;
 
-      await this.db
-        .update(workoutSession)
-        .set({
-          status: 'AUTO_CLOSED',
-          endedAt: new Date(sessao.startedAt.getTime() + AUTO_FECHAMENTO_MIN * 60000),
-          durationMin: AUTO_FECHAMENTO_MIN,
-          source: 'SYSTEM',
-        })
-        .where(eq(workoutSession.id, sessao.id));
+      await this.db.transaction(async (tx) => {
+        await tx
+          .update(workoutSession)
+          .set({
+            status: 'AUTO_CLOSED',
+            endedAt: new Date(sessao.startedAt.getTime() + AUTO_FECHAMENTO_MIN * 60000),
+            durationMin: AUTO_FECHAMENTO_MIN,
+            source: 'SYSTEM',
+          })
+          .where(eq(workoutSession.id, sessao.id));
+        await this.descartarSeriesPendentes(tx, sessao.id);
+      });
       fechadas++;
     }
     return fechadas;
@@ -157,12 +172,15 @@ export class Sessoes {
     const fim = this.agora();
     const { status, durationMin } = classificar(minutosEntre(aberta.startedAt, fim));
 
-    const [fechada] = await this.db
-      .update(workoutSession)
-      .set({ status, endedAt: fim, durationMin })
-      .where(eq(workoutSession.id, aberta.id))
-      .returning();
-    return fechada;
+    return await this.db.transaction(async (tx) => {
+      const [fechada] = await tx
+        .update(workoutSession)
+        .set({ status, endedAt: fim, durationMin })
+        .where(eq(workoutSession.id, aberta.id))
+        .returning();
+      await this.descartarSeriesPendentes(tx, aberta.id);
+      return fechada;
+    });
   }
 
   /** Um botao so: abre se estiver fechado, fecha se aberto. */

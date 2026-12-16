@@ -3,9 +3,9 @@
 
 import { afterAll, beforeAll, describe, it } from '@std/testing/bdd';
 import { expect } from '@std/expect';
-import { count, eq } from 'drizzle-orm';
-import { sessionCorrection, workoutSession } from '../../_shared/db/schema.ts';
-import { SessionStatus } from '../../_shared/regras/enums.ts';
+import { and, count, eq } from 'drizzle-orm';
+import { exerciseSet, sessionCorrection, workoutSession } from '../../_shared/db/schema.ts';
+import { SessionStatus, SetKind } from '../../_shared/regras/enums.ts';
 import { falhaCom, montar } from '../teste/harness.ts';
 import type { SerieEntrada } from '../servicos/exercicios.ts';
 
@@ -40,6 +40,13 @@ describe('ExerciciosService (e2e)', () => {
   }
 
   const s = (reps: number, pesoG: number | null): SerieEntrada => ({ reps, pesoG });
+  /** Como a serie volta da API: tipo e check explicitos. */
+  const saida = (reps: number, pesoG: number | null, tipo: SetKind = SetKind.NORMAL, feita = true) => ({
+    reps,
+    pesoG,
+    tipo,
+    feita,
+  });
 
   describe('o catalogo se constroi sozinho', () => {
     it('o primeiro nome digitado vira exercicio', async () => {
@@ -250,7 +257,7 @@ describe('ExerciciosService (e2e)', () => {
       const r = await exercicios().ultimaVez(u.id, id);
 
       expect(r.dia).toBe('2026-09-03');
-      expect(r.series).toEqual([s(10, 40000), s(8, 42500)]);
+      expect(r.series).toEqual([saida(10, 40000), saida(8, 42500)]);
     });
 
     // Sem isso, assim que a primeira serie de hoje fosse salva a sugestao
@@ -267,7 +274,7 @@ describe('ExerciciosService (e2e)', () => {
       const r = await exercicios().ultimaVez(u.id, id, hoje.id);
 
       expect(r.dia).toBe('2026-09-03');
-      expect(r.series).toEqual([s(10, 40000)]);
+      expect(r.series).toEqual([saida(10, 40000)]);
     });
 
     it('exercicio estreando nao tem ultima vez', async () => {
@@ -294,5 +301,176 @@ describe('ExerciciosService (e2e)', () => {
     expect(r.exercicios.map((e) => e.nome)).toEqual(['Remada']);
     // O exercicio continua no catalogo -- tirar do treino nao e esquecer o nome.
     expect((await exercicios().sugestoes(u.id)).exercicios).toHaveLength(2);
+  });
+
+  // Fase 1, PR 1 (docs/decisoes/2026-12-16-plano-da-fase-1.md).
+  describe('tipo de serie e check', () => {
+    const aquecimento = (reps: number, pesoG: number | null): SerieEntrada => ({
+      reps,
+      pesoG,
+      tipo: SetKind.AQUECIMENTO,
+      feita: true,
+    });
+
+    async function idDoExercicio(userId: string, nome: string) {
+      return (await exercicios().sugestoes(userId)).exercicios.find((e) => e.nome === nome)!.id;
+    }
+
+    it('guarda tipo e check e devolve no treino', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+
+      const r = await exercicios().salvarSeries(u.id, tr.id, 'Supino', [
+        { reps: 12, pesoG: 20000, tipo: SetKind.AQUECIMENTO, feita: true },
+        { reps: 10, pesoG: 40000, tipo: SetKind.NORMAL, feita: true },
+        { reps: 8, pesoG: 30000, tipo: SetKind.DROP, feita: false },
+      ]);
+
+      expect(r.exercicios[0].series).toEqual([
+        saida(12, 20000, SetKind.AQUECIMENTO),
+        saida(10, 40000),
+        saida(8, 30000, SetKind.DROP, false),
+      ]);
+    });
+
+    // A tela antiga fica em cache no celular (PWA) e so manda reps e carga.
+    it('sem tipo e sem check, a serie e NORMAL e feita, como antes', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+
+      const r = await exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(10, 40000)]);
+
+      expect(r.exercicios[0].series).toEqual([saida(10, 40000)]);
+    });
+
+    // Serie sem check so existe com o treino aberto: quem anota depois do
+    // check-out nao tem mais o "finalizar" para descartar a pendente.
+    it('em treino ja fechado, a serie salva sem check vira feita', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16');
+
+      const r = await exercicios().salvarSeries(u.id, tr.id, 'Supino', [
+        { reps: 10, pesoG: 40000, tipo: SetKind.FALHA, feita: false },
+      ]);
+
+      expect(r.exercicios[0].series).toEqual([saida(10, 40000, SetKind.FALHA, true)]);
+    });
+
+    it('aquecimento fica fora do volume, da carga maxima e do recorde', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-09-03');
+
+      // O aquecimento mais pesado que o trabalho e de proposito: se ele
+      // contasse, viraria o recorde.
+      await exercicios().salvarSeries(u.id, tr.id, 'Supino', [aquecimento(5, 60000), s(10, 40000)]);
+      const r = await exercicios().progressaoDe(u.id, await idDoExercicio(u.id, 'Supino'));
+
+      expect(r.pontos).toEqual([{ dia: '2026-09-03', cargaMaxG: 40000, volumeG: 400_000, series: 1 }]);
+      expect(r.recorde).toEqual({ dia: '2026-09-03', pesoG: 40000 });
+    });
+
+    // Pela API nao da para ter serie sem check em treino fechado; o filtro da
+    // progressao e a segunda trava, para o caso de ela existir no banco.
+    it('serie sem check fica fora da progressao', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-09-03');
+      await exercicios().salvarSeries(u.id, tr.id, 'Supino', [s(10, 40000), s(10, 90000)]);
+      await t.db
+        .update(exerciseSet)
+        .set({ done: false })
+        .where(and(eq(exerciseSet.sessionId, tr.id), eq(exerciseSet.weightG, 90000)));
+
+      const r = await exercicios().progressaoDe(u.id, await idDoExercicio(u.id, 'Supino'));
+
+      expect(r.pontos[0].cargaMaxG).toBe(40000);
+      expect(r.pontos[0].series).toBe(1);
+    });
+
+    it('a ultima vez (coluna ANTERIOR) so usa serie feita, e traz o tipo', async () => {
+      const u = await novoUsuario();
+      const antes = await sessao(u.id, '2026-09-03');
+      const hoje = await sessao(u.id, '2026-09-10', SessionStatus.OPEN);
+
+      await exercicios().salvarSeries(u.id, antes.id, 'Supino', [aquecimento(12, 20000), s(10, 40000)]);
+      // Hoje so ha plano, nada feito: sem `ignorar`, a ultima vez continua
+      // sendo a do dia 3.
+      await exercicios().salvarSeries(u.id, hoje.id, 'Supino', [
+        { reps: 10, pesoG: 50000, tipo: SetKind.NORMAL, feita: false },
+      ]);
+
+      const r = await exercicios().ultimaVez(u.id, await idDoExercicio(u.id, 'Supino'));
+
+      expect(r.dia).toBe('2026-09-03');
+      expect(r.series).toEqual([saida(12, 20000, SetKind.AQUECIMENTO), saida(10, 40000)]);
+    });
+
+    describe('ao fechar o treino', () => {
+      afterAll(() => t.relogio.real());
+
+      it('finalizar descarta a serie sem check e guarda a feita', async () => {
+        const u = await novoUsuario();
+        t.relogio.em('2026-12-16T12:00:00Z');
+        const tr = await t.servicos.sessoes.abrir(u.id);
+        await exercicios().salvarSeries(u.id, tr.id, 'Supino', [
+          { reps: 10, pesoG: 40000, feita: true },
+          { reps: 10, pesoG: 40000, feita: false },
+        ]);
+
+        t.relogio.avancarMin(60);
+        await t.servicos.sessoes.fechar(u.id);
+
+        const r = await exercicios().doTreino(u.id, tr.id);
+        expect(r.exercicios[0].series).toEqual([saida(10, 40000)]);
+      });
+
+      it('o fechamento automatico (treino esquecido) tambem descarta', async () => {
+        const u = await novoUsuario();
+        t.relogio.em('2026-12-16T12:00:00Z');
+        const tr = await t.servicos.sessoes.abrir(u.id);
+        await exercicios().salvarSeries(u.id, tr.id, 'Supino', [{ reps: 10, pesoG: 40000, feita: false }]);
+
+        t.relogio.avancarMin(7 * 60);
+        // Qualquer leitura fecha o treino esquecido.
+        expect(await t.servicos.sessoes.emAndamento(u.id)).toBeNull();
+
+        const [{ total }] = await t.db
+          .select({ total: count() })
+          .from(exerciseSet)
+          .where(eq(exerciseSet.sessionId, tr.id));
+        expect(total).toBe(0);
+      });
+    });
+
+    describe('pela API', () => {
+      it('aceita tipo e check', async () => {
+        const u = await novoUsuario();
+        const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+
+        const r = await t.api.put(`/exercicios/treino/${tr.id}`, u.token, {
+          exercicio: 'Supino',
+          series: [{ reps: 10, pesoG: 40000, tipo: 'DROP', feita: false }],
+        });
+
+        expect(r.status).toBe(200);
+        expect(r.body.exercicios[0].series).toEqual([saida(10, 40000, SetKind.DROP, false)]);
+      });
+
+      it('recusa tipo que nao existe e check que nao e booleano', async () => {
+        const u = await novoUsuario();
+        const tr = await sessao(u.id, '2026-12-16', SessionStatus.OPEN);
+
+        const tipo = await t.api.put(`/exercicios/treino/${tr.id}`, u.token, {
+          exercicio: 'Supino',
+          series: [{ reps: 10, pesoG: 40000, tipo: 'SUPERSERIE' }],
+        });
+        const feita = await t.api.put(`/exercicios/treino/${tr.id}`, u.token, {
+          exercicio: 'Supino',
+          series: [{ reps: 10, pesoG: 40000, feita: 'sim' }],
+        });
+
+        expect(tipo.status).toBe(400);
+        expect(feita.status).toBe(400);
+      });
+    });
   });
 });

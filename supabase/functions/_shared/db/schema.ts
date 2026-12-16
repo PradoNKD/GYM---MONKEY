@@ -38,6 +38,7 @@ export const workoutType = pgEnum('WorkoutType', [
 export const sessionSource = pgEnum('SessionSource', ['APP', 'BACKFILL', 'SYSTEM', 'CORRECTION']);
 export const weekStatus = pgEnum('WeekStatus', ['CUMPRIDA', 'CONGELADA', 'PERDIDA']);
 export const achievementKind = pgEnum('AchievementKind', ['MARCO', 'RECORDE']);
+export const setKind = pgEnum('SetKind', ['AQUECIMENTO', 'NORMAL', 'DROP', 'FALHA']);
 
 export const profiles = pgTable('profiles', {
   id: uuid('id').primaryKey(),
@@ -156,5 +157,7 @@ export const exerciseSet = pgTable('ExerciseSet', {
   position: integer('position').notNull(),
   reps: integer('reps').notNull(),
   weightG: integer('weightG'),
+  kind: setKind('kind').notNull().default('NORMAL'),
+  done: boolean('done').notNull().default(true),
   createdAt: instante('createdAt').notNull().defaultNow(),
 });

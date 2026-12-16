@@ -1560,31 +1560,138 @@ body.com-abas .install-hint {
   color: var(--texto-2);
 }
 
+/* A linha do Hevy: SERIE | ANTERIOR | KG | REPS | check | remover. Cabecalho
+   e linhas dividem a mesma grade, para as colunas ficarem alinhadas. Depois do
+   check-out nao ha check, e a coluna some. */
+.serie-grade {
+  --colunas-serie: 2.25rem minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.85fr) 2.75rem 2rem;
+}
+
+.serie-grade--sem-check {
+  --colunas-serie: 2.25rem minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.85fr) 2rem;
+}
+
+.serie-cabecalho,
+.serie-linha {
+  display: grid;
+  grid-template-columns: var(--colunas-serie);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.serie-cabecalho {
+  margin-bottom: 0.3rem;
+  padding: 0 0.2rem;
+  font-size: var(--txt-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-rotulo);
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--texto-2);
+}
+
+.serie-cabecalho svg {
+  justify-self: center;
+}
+
 .serie-lista {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 
 .serie-linha {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
 }
 
-.serie-numero {
-  width: 1.1rem;
-  flex: none;
-  font-size: var(--txt-xs);
+/* Serie feita: a linha inteira fica verde, como no Hevy -- da para ver de
+   longe o que falta. */
+.serie-linha--feita {
+  background: var(--ok-fundo);
+}
+
+/* O selo e o alvo do toque; o select nativo, invisivel, fica por cima dele. */
+.serie-tipo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.serie-selo {
+  min-width: 1.9rem;
+  height: 1.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--neutro);
+  font-size: var(--txt-sm);
+  font-weight: 700;
+  color: var(--texto);
+}
+
+/* Aquecimento apagado: ele nao conta. Drop na cor da marca, falha no
+   vermelho. */
+.serie-tipo--aquecimento .serie-selo {
   color: var(--texto-2);
-  text-align: right;
+}
+
+.serie-tipo--drop .serie-selo {
+  color: var(--marca);
+}
+
+.serie-tipo--falha .serie-selo {
+  color: var(--perigo);
+}
+
+.serie-tipo:focus-within .serie-selo {
+  outline: 2px solid var(--marca);
+  outline-offset: 1px;
+}
+
+select.serie-tipo-campo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: var(--txt-campo);
+}
+
+.serie-anterior {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 0.2rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--fonte-texto);
+  font-size: var(--txt-sm);
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.serie-anterior:not(:disabled):active {
+  background: var(--neutro);
+}
+
+.serie-anterior:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .serie-campo-rotulo {
-  flex: 1;
   min-width: 0;
 }
 
@@ -1593,7 +1700,7 @@ body.com-abas .install-hint {
 .serie-campo {
   width: 100%;
   min-height: 44px;
-  padding: 0.45rem 0.5rem;
+  padding: 0.45rem 0.3rem;
   font-size: var(--txt-campo);
   font-family: var(--fonte-texto);
   text-align: center;
@@ -1612,21 +1719,60 @@ body.com-abas .install-hint {
   border-color: var(--perigo);
 }
 
-.serie-x,
-.serie-unidade {
-  flex: none;
-  font-size: var(--txt-xs);
+.serie-check {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--borda);
+  border-radius: 9px;
+  background: var(--campo);
   color: var(--texto-2);
+  cursor: pointer;
+}
+
+.serie-check[aria-pressed="true"] {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--texto-sobre-ok);
+}
+
+.serie-check:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .serie-remover {
-  flex: none;
+  justify-self: center;
 }
 
 .serie-add {
   width: 100%;
   justify-content: center;
   margin-top: 0.5rem;
+}
+
+/* --- Aviso antes de finalizar com serie sem check --- */
+
+.confirmar-descarte {
+  margin: 0.6rem 0 0.2rem;
+  padding: 0.75rem;
+  border: 1px solid var(--perigo-borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+}
+
+.confirmar-descarte p {
+  margin: 0 0 0.6rem;
+  font-size: var(--txt-md);
+  color: var(--texto);
+}
+
+.confirmar-descarte-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* --- Escolher o exercicio --- */

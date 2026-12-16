@@ -1,9 +1,12 @@
 // Series e cargas (Fase B) -- porte do ExerciciosService do Nest.
 // O catalogo e por pessoa e se monta sozinho a partir do que ela escreve.
+// Fase 1: cada serie tem tipo (aquecimento, normal, drop, falha) e check de
+// feita; so a serie que conta (`serieQueConta`) entra em progressao.
 
 import { and, asc, count, desc, eq, ne } from 'drizzle-orm';
 import type { Db } from '../../_shared/db/conexao.ts';
 import { exercise, exerciseSet, workoutSession } from '../../_shared/db/schema.ts';
+import { SessionStatus, SetKind } from '../../_shared/regras/enums.ts';
 import {
   limparNome,
   normalizar,
@@ -13,12 +16,21 @@ import {
   REPS_MAX,
   REPS_MIN,
   SERIES_MAX_POR_EXERCICIO,
+  serieQueConta,
 } from '../../_shared/regras/exercicios.ts';
 import { erro } from '../erros.ts';
 import { ehConflito } from './comum.ts';
 import { ehUuid } from '../validacao.ts';
 
-export type SerieEntrada = { reps: number; pesoG: number | null };
+/**
+ * `tipo` e `feita` sao opcionais para a tela antiga (cacheada no celular pelo
+ * PWA), que so manda reps e carga: sem eles a serie e NORMAL e feita, como
+ * sempre foi.
+ */
+export type SerieEntrada = { reps: number; pesoG: number | null; tipo?: SetKind; feita?: boolean };
+
+/** Como a serie sai da API. */
+export type SerieSaida = { reps: number; pesoG: number | null; tipo: SetKind; feita: boolean };
 
 export class Exercicios {
   constructor(private readonly db: Db) {}
@@ -77,11 +89,17 @@ export class Exercicios {
   /**
    * Salva as series de UM exercicio no treino, substituindo as anteriores dele
    * (apagar e regravar numa transacao: a tela manda a lista inteira).
+   *
+   * Serie sem check so existe com o treino ABERTO: ao finalizar, ela e
+   * descartada (`Sessoes.fechar`). Num treino ja fechado -- a pessoa anotando o
+   * ultimo exercicio depois do check-out -- toda serie salva e feita; senao
+   * ela ficaria para sempre sem contar, sem ninguem para descarta-la.
    */
   async salvarSeries(userId: string, sessionId: string, nomeDoExercicio: string, series: SerieEntrada[]) {
-    await this.sessaoDoUsuario(userId, sessionId);
+    const sessao = await this.sessaoDoUsuario(userId, sessionId);
     this.validar(series);
     const ex = await this.acharOuCriar(userId, nomeDoExercicio);
+    const aberta = sessao.status === SessionStatus.OPEN;
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -95,6 +113,8 @@ export class Exercicios {
             position: i + 1,
             reps: s.reps,
             weightG: s.pesoG,
+            kind: s.tipo ?? SetKind.NORMAL,
+            done: aberta ? (s.feita ?? true) : true,
           })),
         );
       }
@@ -129,19 +149,18 @@ export class Exercicios {
         nome: exercise.name,
         reps: exerciseSet.reps,
         weightG: exerciseSet.weightG,
+        kind: exerciseSet.kind,
+        done: exerciseSet.done,
       })
       .from(exerciseSet)
       .innerJoin(exercise, eq(exercise.id, exerciseSet.exerciseId))
       .where(and(eq(exerciseSet.sessionId, sessionId), eq(exercise.userId, userId)))
       .orderBy(asc(exerciseSet.exerciseId), asc(exerciseSet.position));
 
-    const porExercicio = new Map<
-      string,
-      { id: string; nome: string; series: { reps: number; pesoG: number | null }[] }
-    >();
+    const porExercicio = new Map<string, { id: string; nome: string; series: SerieSaida[] }>();
     for (const s of series) {
       const atual = porExercicio.get(s.exerciseId) ?? { id: s.exerciseId, nome: s.nome, series: [] };
-      atual.series.push({ reps: s.reps, pesoG: s.weightG });
+      atual.series.push({ reps: s.reps, pesoG: s.weightG, tipo: s.kind, feita: s.done });
       porExercicio.set(s.exerciseId, atual);
     }
 
@@ -162,7 +181,7 @@ export class Exercicios {
     };
   }
 
-  /** Pontos do grafico: so treinos contaveis. */
+  /** Pontos do grafico: so treinos contaveis e so a serie que conta. */
   async progressaoDe(userId: string, exerciseId: string) {
     const [ex] = await this.db
       .select({ id: exercise.id, name: exercise.name })
@@ -170,8 +189,14 @@ export class Exercicios {
       .where(and(eq(exercise.id, exerciseId), eq(exercise.userId, userId)));
     if (!ex) throw erro(404, 'Exercicio nao encontrado');
 
-    const series = await this.db
-      .select({ dia: workoutSession.dayKey, reps: exerciseSet.reps, pesoG: exerciseSet.weightG })
+    const linhas = await this.db
+      .select({
+        dia: workoutSession.dayKey,
+        reps: exerciseSet.reps,
+        pesoG: exerciseSet.weightG,
+        tipo: exerciseSet.kind,
+        feita: exerciseSet.done,
+      })
       .from(exerciseSet)
       .innerJoin(workoutSession, eq(workoutSession.id, exerciseSet.sessionId))
       .where(
@@ -182,17 +207,23 @@ export class Exercicios {
         ),
       );
 
-    const pontos = progressao(series);
+    const pontos = progressao(linhas.filter(serieQueConta));
     return { exercicio: { id: ex.id, nome: ex.name }, pontos, recorde: recorde(pontos) };
   }
 
   /**
-   * Series da ultima vez que a pessoa fez o exercicio. `ignorar` tira o treino
-   * em andamento, para a "ultima vez" nao ser o proprio treino de agora. Um
-   * `ignorar` que nao e UUID nao casa com treino nenhum, entao e ignorado.
+   * Series da ultima vez que a pessoa fez o exercicio -- a coluna ANTERIOR e o
+   * "Repetir". `ignorar` tira o treino em andamento, para a "ultima vez" nao ser
+   * o proprio treino de agora. Um `ignorar` que nao e UUID nao casa com treino
+   * nenhum, entao e ignorado. So serie FEITA: a planejada que nao saiu nao e o
+   * que a pessoa fez.
    */
   async ultimaVez(userId: string, exerciseId: string, ignorarSessionId?: string) {
-    const filtros = [eq(exerciseSet.exerciseId, exerciseId), eq(exercise.userId, userId)];
+    const filtros = [
+      eq(exerciseSet.exerciseId, exerciseId),
+      eq(exercise.userId, userId),
+      eq(exerciseSet.done, true),
+    ];
     if (ignorarSessionId && ehUuid(ignorarSessionId)) {
       filtros.push(ne(exerciseSet.sessionId, ignorarSessionId));
     }
@@ -208,10 +239,21 @@ export class Exercicios {
 
     if (!ultima) return { dia: null, series: [] };
 
-    const series = await this.db
-      .select({ reps: exerciseSet.reps, pesoG: exerciseSet.weightG })
+    const series: SerieSaida[] = await this.db
+      .select({
+        reps: exerciseSet.reps,
+        pesoG: exerciseSet.weightG,
+        tipo: exerciseSet.kind,
+        feita: exerciseSet.done,
+      })
       .from(exerciseSet)
-      .where(and(eq(exerciseSet.exerciseId, exerciseId), eq(exerciseSet.sessionId, ultima.sessionId)))
+      .where(
+        and(
+          eq(exerciseSet.exerciseId, exerciseId),
+          eq(exerciseSet.sessionId, ultima.sessionId),
+          eq(exerciseSet.done, true),
+        ),
+      )
       .orderBy(asc(exerciseSet.position));
 
     return { dia: ultima.dia, series };
