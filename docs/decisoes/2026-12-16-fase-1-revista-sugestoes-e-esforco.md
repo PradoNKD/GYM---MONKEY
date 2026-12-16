@@ -41,6 +41,14 @@ Fechado com o dono em 2026-12-16. **A Fase 1 passa de cinco para seis PRs:**
 | 5 | **Recordes por exercício** | Sem mudança, com aviso na hora. |
 | 6 | **Resumo ao finalizar** | Como no plano, mais a **intensidade calculada**: leve, moderado ou intenso. |
 
+Atualização em 2026-12-16: a lista do PR 2 abre também no "+ Exercício" do
+treino em andamento, e não só no cartão ao finalizar. Testando, o dono achou
+rasa essa seção: hoje ela abre um campo em branco que só sugere o que a pessoa
+já digitou, e vem vazia numa conta nova. Com o PR 2, os botões por grupo e a
+busca aparecem nos dois lugares, com os exercícios da própria pessoa primeiro.
+A seção chega completa com as rotinas (PR 3) e o treino pela rotina (PR 4), que
+abre já preenchida.
+
 **Intensidade pela carga perto do recorde** (escolha do dono). Cada série que
 conta é comparada com o 1RM estimado do próprio recorde naquele exercício. Série
 perto do máximo, ou de falha, pesa como intensa. O treino recebe uma das três
