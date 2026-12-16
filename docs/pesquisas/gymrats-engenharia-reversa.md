@@ -4,7 +4,7 @@ type: pesquisa
 tags: [pesquisa, treino, gamificacao]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-16
 summary: Como o GymRats funciona (check-in, pontuação, social) e por que a referência para treino e carga é o Hevy.
 ---
 
@@ -77,7 +77,10 @@ foto dentro da janela do treino, GPS obrigatório), "pose do dia".
 
 Ver [fases do produto](../produto/fases.md):
 
-- **Fase 1** copia o fluxo do Hevy sobre a Fase B que já existe.
+- **Fase 1** copia o fluxo do Hevy sobre a Fase B que já existe. Em
+  2026-12-16 entraram também, do GymRats, salvar o treino como rotina, trocar e
+  reordenar exercício no meio do treino e vibrar ao marcar ✓ — ver
+  [Fase 1 revista](../decisoes/2026-12-16-fase-1-revista-sugestoes-e-esforco.md).
 - **Fase 2** pega do GymRats o que funciona solo: pontos por treino, desafio com
   data, recap mensal/anual. Ranking, feed, chat e foto ficam fora — ver
   [gamificação solo](../decisoes/2026-12-03-gamificacao-solo-sem-foto.md).

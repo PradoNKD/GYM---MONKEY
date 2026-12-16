@@ -232,12 +232,25 @@ export function EditorDeExercicio({
     setFocarUltima(true);
   }
 
-  function marcar(i: number) {
-    const atualizada = lista.map((v, j) => (j === i ? { ...v, feita: !v.feita } : v));
+  /**
+   * Troca a lista e, quando pedido, salva na hora sem fechar o editor. O check
+   * salva sempre; mexer numa serie ja marcada (corrigir a carga, trocar o tipo,
+   * remove-la) tambem, senao a correcao feita depois do check se perderia ao
+   * finalizar sem tocar em Salvar. Serie sem check so vai no proximo salvar: ela
+   * nao conta ate ser marcada.
+   */
+  function aplicar(atualizada: SerieLocal[], salvarJa: boolean) {
     setLista(atualizada);
-    // Com alguma serie sem repeticao o servidor recusaria a lista inteira; o
-    // check fica marcado na tela e vai junto no proximo salvar.
-    if (todasValidas(atualizada)) onGuardar?.(semId(atualizada));
+    // Com alguma serie sem repeticao o servidor recusaria a lista inteira; a
+    // mudanca fica na tela e vai junto no proximo salvar.
+    if (comCheck && salvarJa && todasValidas(atualizada)) onGuardar?.(semId(atualizada));
+  }
+
+  function marcar(i: number) {
+    aplicar(
+      lista.map((v, j) => (j === i ? { ...v, feita: !v.feita } : v)),
+      true,
+    );
   }
 
   function copiarAnterior(i: number) {
@@ -245,10 +258,11 @@ export function EditorDeExercicio({
     if (!anterior) return;
     // Id novo de proposito: remonta a linha, e o campo de carga (que guarda o
     // proprio texto) nasce com o valor copiado.
-    setLista(
+    aplicar(
       lista.map((v, j) =>
         j === i ? { ...v, reps: anterior.reps, pesoG: anterior.pesoG, _id: novoId() } : v,
       ),
+      lista[i].feita,
     );
   }
 
@@ -303,11 +317,14 @@ export function EditorDeExercicio({
               comCheck={comCheck}
               autoFoco={focarUltima && i === lista.length - 1}
               onMudar={(mudada) =>
-                setLista(lista.map((v, j) => (j === i ? { ...mudada, _id: v._id } : v)))
+                aplicar(
+                  lista.map((v, j) => (j === i ? { ...mudada, _id: v._id } : v)),
+                  s.feita,
+                )
               }
               onCopiarAnterior={() => copiarAnterior(i)}
               onMarcar={() => marcar(i)}
-              onRemover={() => setLista(lista.filter((_, j) => j !== i))}
+              onRemover={() => aplicar(lista.filter((_, j) => j !== i), s.feita)}
             />
           ))}
         </ul>

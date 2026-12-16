@@ -20,6 +20,7 @@ tabela também aparece no [painel](../painel.base).
 | Data | Decisão | Status |
 |---|---|---|
 | 2026-12-16 | [Plano da Fase 1 — treinos no estilo Hevy](2026-12-16-plano-da-fase-1.md) | vigente |
+| 2026-12-16 | [Fase 1 revista — sugestões por grupo e esforço calculado](2026-12-16-fase-1-revista-sugestoes-e-esforco.md) | vigente |
 | 2026-12-14 | [Supervisor sem acesso ao registro pessoal do treino](2026-12-14-supervisor-sem-acesso-ao-registro.md) | vigente |
 | 2026-12-14 | [Identidade visual do APEX](2026-12-14-identidade-visual-apex.md) | vigente |
 | 2026-12-14 | [Revisor de PR antes de todo merge](2026-12-14-revisor-de-pr-antes-do-merge.md) | vigente |

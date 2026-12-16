@@ -26,6 +26,11 @@ exercício.
 
 Fechado com o dono em 2026-12-16.
 
+> **Revisto no mesmo dia:** a Fase 1 passou a seis PRs, com as sugestões de
+> exercício por grupo como PR 2 e a intensidade calculada no resumo. Ver
+> [Fase 1 revista](2026-12-16-fase-1-revista-sugestoes-e-esforco.md). A tabela
+> abaixo é a versão original.
+
 **Cinco PRs, nesta ordem**, cada um útil sozinho:
 
 | # | Entrega | O que muda |
@@ -48,7 +53,8 @@ Regras escolhidas pelo dono:
 Continuam como estão:
 
 - o **treino livre**, sem rotina;
-- o [catálogo que se monta sozinho](2026-09-16-catalogo-de-exercicios-que-se-monta-sozinho.md);
+- o [catálogo que se monta sozinho](2026-09-16-catalogo-de-exercicios-que-se-monta-sozinho.md)
+  (a revisão acrescenta uma lista base só de sugestões);
 - a [restrição 4](../produto/restricoes-permanentes.md) (CREF): cada pessoa monta a
   própria ficha, e o supervisor nunca prescreve treino;
 - carga em gramas inteiros, e `null` para o peso do corpo.
@@ -78,6 +84,7 @@ Continuam como estão:
 ## Relacionadas
 
 - [Fases do produto](../produto/fases.md)
+- [Fase 1 revista — sugestões por grupo e esforço calculado](2026-12-16-fase-1-revista-sugestoes-e-esforco.md)
 - [Séries e cargas — Fase B](../regras/series-e-cargas-fase-b.md)
 - [APEX — marca, XP, níveis e ranking](2026-12-14-apex-xp-niveis-e-ranking.md)
 - [Ordem da reestruturação para o APEX](2026-12-14-ordem-da-reestruturacao-apex.md)

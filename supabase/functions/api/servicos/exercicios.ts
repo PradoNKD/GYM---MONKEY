@@ -92,22 +92,26 @@ export class Exercicios {
    *
    * Serie sem check so existe com o treino ABERTO: ao finalizar, ela e
    * descartada (`Sessoes.fechar`). Num treino ja fechado -- a pessoa anotando o
-   * ultimo exercicio depois do check-out -- toda serie salva e feita; senao
-   * ela ficaria para sempre sem contar, sem ninguem para descarta-la.
+   * ultimo exercicio depois do check-out -- serie sem marcacao e feita (a tela
+   * nao mostra check), e serie marcada como NAO feita nao e gravada. Essa
+   * ultima e a gravacao de um check que chegou depois do check-out (a fila da
+   * tela ainda tinha um PUT a caminho): grava-la como feita ressuscitaria a
+   * serie que o finalizar acabou de descartar.
    */
   async salvarSeries(userId: string, sessionId: string, nomeDoExercicio: string, series: SerieEntrada[]) {
     const sessao = await this.sessaoDoUsuario(userId, sessionId);
     this.validar(series);
     const ex = await this.acharOuCriar(userId, nomeDoExercicio);
     const aberta = sessao.status === SessionStatus.OPEN;
+    const paraGravar = aberta ? series : series.filter((s) => s.feita !== false);
 
     await this.db.transaction(async (tx) => {
       await tx
         .delete(exerciseSet)
         .where(and(eq(exerciseSet.sessionId, sessionId), eq(exerciseSet.exerciseId, ex.id)));
-      if (series.length > 0) {
+      if (paraGravar.length > 0) {
         await tx.insert(exerciseSet).values(
-          series.map((s, i) => ({
+          paraGravar.map((s, i) => ({
             sessionId,
             exerciseId: ex.id,
             position: i + 1,

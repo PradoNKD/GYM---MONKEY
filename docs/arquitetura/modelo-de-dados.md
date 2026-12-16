@@ -4,7 +4,7 @@ type: nota
 tags: [arquitetura, dados, backend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-16
 summary: Cada modelo do Prisma (User, TimeEntry, Group, Membership, WorkoutSession, SessionCorrection, WeeklyGoal, WeeklyResult, Achievement, Exercise, ExerciseSet) com campos-chave, garantias de banco e o porquê.
 ---
 
@@ -128,7 +128,10 @@ para PRs por exercício.
 `(userId, slug)` — catálogo por pessoa, unicidade garantida pelo banco.
 `ExerciseSet`: `sessionId`, `exerciseId`, `position`, `reps`, `weightG`
 (**gramas inteiros**; `null` = peso do corpo). Índice `(exerciseId, createdAt)`
-para o gráfico. Ver [séries e cargas](../regras/series-e-cargas-fase-b.md).
+para o gráfico. Desde a Fase 1 (2026-12-16), também `kind` (enum `SetKind`:
+`AQUECIMENTO`, `NORMAL`, `DROP`, `FALHA`; padrão `NORMAL`) e `done` (padrão
+`true`); a série com `done = false` só existe com o treino aberto. Ver
+[séries e cargas](../regras/series-e-cargas-fase-b.md).
 
 ## Exclusão e LGPD
 
@@ -174,6 +177,12 @@ acima, com estas mudanças:
 Os nomes das demais tabelas e colunas não mudaram (continuam entre aspas, em
 camelCase), para a migração de dados ser uma cópia direta. Datas de calendário
 (`dayKey`, `semanaInicio`...) seguem `TEXT` `YYYY-MM-DD`.
+
+Migrations depois da inicial:
+
+| Migration | O que fez |
+|---|---|
+| `20261216120000_series_tipo_e_feita` | `SetKind`, `ExerciseSet.kind` e `ExerciseSet.done` (Fase 1, aditiva) |
 
 ## Relacionadas
 

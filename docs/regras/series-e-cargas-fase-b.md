@@ -4,8 +4,8 @@ type: regra
 tags: [regra, treino, dados, backend, frontend]
 status: estavel
 created: 2026-12-03
-updated: 2026-12-03
-summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séries com carga em gramas inteiros, null = peso do corpo, "última vez" para repetir, e gráfico de progressão por dia.
+updated: 2026-12-16
+summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séries com tipo, ✓ e carga em gramas inteiros, null = peso do corpo, coluna ANTERIOR e "última vez" para repetir, e gráfico de progressão por dia.
 ---
 
 # Séries e cargas — Fase B
@@ -32,6 +32,29 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   exercício.
 - Funciona com o treino **aberto** — a seção aparece durante o treino, não só no
   check-out.
+
+### Tipo de série e ✓ (Fase 1, desde 2026-12-16)
+
+- Cada série tem **tipo** (`kind`): `AQUECIMENTO`, `NORMAL`, `DROP` ou `FALHA`,
+  com `NORMAL` como padrão. Na tela, o selo da série mostra a letra do tipo (A,
+  D, F) ou o número da série normal, contando só as normais; um toque no selo
+  troca o tipo.
+- Cada série tem **✓ de feita** (`done`). Com o treino **aberto**, a série nova
+  nasce sem ✓, e marcar ✓ salva a lista na hora, sem fechar o editor. Mexer numa
+  série já marcada (carga, repetições, tipo, remover) também salva na hora; a
+  série sem ✓ só vai no próximo salvar.
+- Depois do check-out não há ✓ na tela. O servidor grava como feita a série que
+  chega sem marcação, e **não grava** a que chega marcada como não feita: é a
+  gravação atrasada de um ✓, que saiu antes do check-out e chegou depois, e
+  gravá-la traria de volta a série que o finalizar acabou de descartar.
+- **Série que conta** (`serieQueConta`) = feita e não de aquecimento. Só ela
+  entra em progressão, recorde e, depois, no XP.
+- **Ao finalizar o treino**, e também no fechamento automático de treino
+  esquecido, as séries sem ✓ são **apagadas**, na mesma transação que fecha a
+  sessão. A tela avisa antes ("3 séries estão sem ✓ e serão descartadas ao
+  finalizar"), com **Voltar** como primeira opção.
+- `tipo` e `feita` são **opcionais** no PUT: a tela antiga, em cache no
+  celular, continua salvando (`NORMAL` e feita).
 - **Fora da trava de correção**, como a [Fase A](registro-do-treino-fase-a.md):
   editar é livre e ilimitado.
 
@@ -47,13 +70,19 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
 ### Última vez e progressão
 
 - `GET /exercicios/:id/ultima-vez?ignorar=<sessionId>`: o último treino em que o
-  exercício apareceu — base do botão "Repetir a última vez". `ignorar` exclui o
-  treino em andamento, senão a sugestão viraria espelho assim que a primeira
-  série de hoje fosse salva.
-- Série nova **nasce com os valores da anterior**.
+  exercício apareceu — base do botão "Repetir a última vez" e da coluna
+  **ANTERIOR**. `ignorar` exclui o treino em andamento, senão a sugestão viraria
+  espelho assim que a primeira série de hoje fosse salva. Só olha série **feita**,
+  e devolve o tipo de cada uma.
+- A coluna **ANTERIOR** mostra, na mesma linha, a série daquela posição da
+  última vez ("40 × 10", ou "corpo × 12"); um toque copia carga e repetições.
+- Série nova **nasce com os valores da anterior**, sempre como `NORMAL`.
+- O **resumo** do exercício na lista ignora o aquecimento (ele não diz a carga do
+  dia) e, com o treino aberto, conta as séries sem ✓.
 - `GET /exercicios/:id/progressao`: **um ponto por dia** com carga máxima,
   volume e número de séries, mais o **recorde de carga** (empate fica com a data
-  **mais antiga**). Só conta série de sessão **contável** (`COMPLETED`).
+  **mais antiga**). Só conta série de sessão **contável** (`COMPLETED`) e que
+  conta (`serieQueConta`).
 - Gráfico com **uma** série (carga máxima); volume como número ao lado; detalhe
   abre no toque; tabela de números sempre disponível.
 
@@ -84,11 +113,25 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   dia são o mesmo treino partido em dois.
 - **Uma linha só no gráfico:** duas escalas pediriam dois eixos, e "cruzou" vira
   artefato de onde cada eixo foi ancorado.
+- **✓ que salva na hora:** é o gesto de "terminei esta série". Se precisasse de
+  "Salvar" depois, a série marcada e não salva sumiria ao finalizar.
+- **Série sem ✓ apagada, e não guardada como planejada:** guardada, ela inflaria
+  volume, recorde e XP, ou exigiria filtrar `done` em toda leitura para sempre
+  ([plano da Fase 1](../decisoes/2026-12-16-plano-da-fase-1.md)).
+- **`done` com padrão `true`:** toda série gravada antes da Fase 1 foi feita.
 
 ## Casos de borda
 
-- Duas telas criando o mesmo nome ao mesmo tempo: a unicidade (`P2002`) decide e
-  a perdedora lê a linha da vencedora.
+- Duas telas criando o mesmo nome ao mesmo tempo: a unicidade do banco (erro
+  `23505`, em `ehConflito`) decide e a perdedora lê a linha da vencedora.
+- Três toques rápidos no ✓ não viram três gravações em paralelo: o container
+  tem uma **fila**, uma gravação por vez, e cada exercício guarda só a lista mais
+  nova. A resposta que chega por último não desfaz um toque mais recente.
+- ✓ com outra série do exercício sem repetição: o servidor recusaria a lista
+  inteira, então o ✓ fica marcado na tela e vai no próximo salvar.
+- Tocar ✓ e logo em seguida "Finalizar": o PUT do ✓ pode chegar com o treino já
+  fechado. As séries marcadas entram como feitas, e as sem ✓ daquele exercício
+  ficam de fora, como se o finalizar as tivesse descartado.
 - Bug real consertado na entrega: linhas de série chaveadas por índice faziam o
   campo mostrar a carga do vizinho ao remover a série do meio. Cada série tem id
   próprio enquanto se edita; há teste de regressão.
@@ -96,19 +139,23 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
   aparece só na seção.
 - Se `ehContabil` mudar um dia, o filtro da progressão tem de mudar junto.
 - Migration `20260916192857_registro_de_treino_fase_b`: puramente aditiva.
+- Migration `20261216120000_series_tipo_e_feita` (Fase 1): também aditiva,
+  com padrões que valem para o histórico e para a tela antiga.
 
 ## Onde mora no código
 
 | Arquivo | Papel |
 |---|---|
-| `backend/src/exercicios/exercicios.ts` | `normalizar`, `limparNome`, `kgParaGramas`, `volume`, `cargaMaxima`, `progressao`, `recorde`, limites (puro) |
-| `backend/src/exercicios/exercicios.service.ts` | `acharOuCriar`, `salvarSeries`, `removerExercicio`, `doTreino`, `sugestoes`, `progressaoDe`, `ultimaVez` |
-| `backend/src/exercicios/exercicios.controller.ts` | Rotas `/exercicios` |
-| `backend/src/exercicios/dto/salvar-series.dto.ts` | Validação das séries |
-| `backend/prisma/schema.prisma` | `Exercise`, `ExerciseSet` |
+| `supabase/functions/_shared/regras/exercicios.ts` | `normalizar`, `limparNome`, `kgParaGramas`, `volume`, `cargaMaxima`, `serieQueConta`, `progressao`, `recorde`, limites (puro) |
+| `supabase/functions/api/servicos/exercicios.ts` | `acharOuCriar`, `salvarSeries`, `removerExercicio`, `doTreino`, `sugestoes`, `progressaoDe`, `ultimaVez` |
+| `supabase/functions/api/servicos/sessoes.ts` | `fechar` e `fecharAbandonadas` descartam a série sem ✓ |
+| `supabase/functions/api/app.ts` | Rotas `/exercicios` e validação das séries |
+| `supabase/functions/_shared/db/schema.ts` | `Exercise`, `ExerciseSet`, enum `SetKind` |
 | `frontend/src/pesos.ts` | `lerPeso` (vírgula), formatação, volume |
-| `frontend/src/RegistroDeSeries.tsx` | Container do registro na aba Treino |
+| `frontend/src/series.ts` | Selo da série, texto da ANTERIOR, resumo do exercício (puro) |
+| `frontend/src/RegistroDeSeries.tsx` | Container do registro na aba Treino, com a fila de gravação |
 | `frontend/src/SeriesDoTreino.tsx` | Editor de exercícios e séries |
+| `frontend/src/TreinoScreen.tsx` | Aviso antes de finalizar com série sem ✓ |
 | `frontend/src/GraficoProgressao.tsx`, `frontend/src/grafico.ts` | Gráfico de progressão |
 
 ## Relacionadas
@@ -116,3 +163,4 @@ summary: Catálogo de exercícios que se monta sozinho (slug normalizado), séri
 - [Registro do treino — Fase A](registro-do-treino-fase-a.md)
 - [Fases](../produto/fases.md) — a Fase 1 (rotinas) é construída sobre esta
 - [Portão da Fase B](../decisoes/2026-09-16-portao-da-fase-b-vira-voce-quer.md)
+- [Plano da Fase 1](../decisoes/2026-12-16-plano-da-fase-1.md)

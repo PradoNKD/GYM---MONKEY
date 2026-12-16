@@ -345,15 +345,29 @@ describe('ExerciciosService (e2e)', () => {
 
     // Serie sem check so existe com o treino aberto: quem anota depois do
     // check-out nao tem mais o "finalizar" para descartar a pendente.
-    it('em treino ja fechado, a serie salva sem check vira feita', async () => {
+    it('em treino ja fechado, a serie sem marcacao e gravada como feita', async () => {
       const u = await novoUsuario();
       const tr = await sessao(u.id, '2026-12-16');
 
       const r = await exercicios().salvarSeries(u.id, tr.id, 'Supino', [
-        { reps: 10, pesoG: 40000, tipo: SetKind.FALHA, feita: false },
+        { reps: 10, pesoG: 40000, tipo: SetKind.FALHA },
       ]);
 
       expect(r.exercicios[0].series).toEqual([saida(10, 40000, SetKind.FALHA, true)]);
+    });
+
+    // A gravacao de um check pode chegar depois do check-out: a lista ainda
+    // traz a serie sem check, que o finalizar acabou de descartar.
+    it('em treino ja fechado, a serie marcada como nao feita nao e gravada', async () => {
+      const u = await novoUsuario();
+      const tr = await sessao(u.id, '2026-12-16');
+
+      const r = await exercicios().salvarSeries(u.id, tr.id, 'Supino', [
+        { reps: 10, pesoG: 40000, tipo: SetKind.NORMAL, feita: true },
+        { reps: 8, pesoG: 30000, tipo: SetKind.DROP, feita: false },
+      ]);
+
+      expect(r.exercicios[0].series).toEqual([saida(10, 40000)]);
     });
 
     it('aquecimento fica fora do volume, da carga maxima e do recorde', async () => {

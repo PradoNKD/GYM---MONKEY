@@ -330,6 +330,46 @@ describe("check da serie (treino aberto)", () => {
     expect(screen.getByRole("button", { name: "Série 1 feita" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  // Senao a correcao feita depois do check se perderia ao finalizar sem tocar
+  // em Salvar.
+  it("corrigir a carga de uma serie ja marcada salva na hora", async () => {
+    const { onGuardar } = editor({ comCheck: true, series: [s(10, 40000)] });
+
+    await userEvent.clear(campoCarga(1));
+    await userEvent.type(campoCarga(1), "42,5");
+
+    expect(onGuardar).toHaveBeenLastCalledWith([s(10, 42500)]);
+  });
+
+  it("trocar o tipo de uma serie ja marcada salva na hora", async () => {
+    const { onGuardar } = editor({ comCheck: true, series: [s(12, 20000)] });
+
+    await userEvent.selectOptions(screen.getByLabelText("Tipo da série 1"), "AQUECIMENTO");
+
+    expect(onGuardar).toHaveBeenLastCalledWith([s(12, 20000, "AQUECIMENTO")]);
+  });
+
+  it("remover uma serie ja marcada salva na hora", async () => {
+    const { onGuardar } = editor({
+      comCheck: true,
+      series: [s(10, 40000), s(8, 40000, "NORMAL", false)],
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Remover série 1" }));
+
+    expect(onGuardar).toHaveBeenLastCalledWith([s(8, 40000, "NORMAL", false)]);
+  });
+
+  it("mexer numa serie sem check nao salva sozinho", async () => {
+    const { onGuardar } = editor({ comCheck: true, series: [s(10, 40000, "NORMAL", false)] });
+
+    await userEvent.clear(campoReps(1));
+    await userEvent.type(campoReps(1), "8");
+    await userEvent.click(screen.getByRole("button", { name: "Remover série 1" }));
+
+    expect(onGuardar).not.toHaveBeenCalled();
+  });
+
   it("repetir a ultima vez traz as series por fazer", async () => {
     const { onSalvar } = editor({
       comCheck: true,

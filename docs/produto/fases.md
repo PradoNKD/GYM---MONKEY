@@ -37,7 +37,7 @@ Ordem confirmada com o dono em 2026-12-14
 |---|---|---|
 | 1 | Trocar o CI: sai o Nest, entra a função `api` (Deno + Postgres 17) | **feito** (PR #27, 2026-12-14) |
 | 2 | Troca de marca para APEX ([identidade visual](../decisoes/2026-12-14-identidade-visual-apex.md)) | **feito** (PR #30, 2026-12-14) |
-| 3 | Fase 1 — treinos no estilo Hevy ([plano](../decisoes/2026-12-16-plano-da-fase-1.md)) | **em andamento** (plano em 2026-12-16) |
+| 3 | Fase 1 — treinos no estilo Hevy ([plano](../decisoes/2026-12-16-plano-da-fase-1.md), [revisão](../decisoes/2026-12-16-fase-1-revista-sugestoes-e-esforco.md)) | **em andamento** (seis PRs; o 1 em teste no `dev`) |
 | 4 | Fase 2 — APEX: XP e níveis → missões → ranking | a fazer |
 | — | Faxina: apagar `backend/` e o código antigo; reescrever o `README.md` da raiz | por volta de 21/12, depois do backup do Neon |
 
@@ -101,36 +101,46 @@ cold start da Edge Function a medir no `dev` antes do corte.
 ## Fase 1 — Treinos no estilo Hevy
 
 Construída sobre a [Fase B](../regras/series-e-cargas-fase-b.md). Entregue em
-cinco PRs, nesta ordem ([plano](../decisoes/2026-12-16-plano-da-fase-1.md),
-2026-12-16):
+seis PRs, nesta ordem ([plano](../decisoes/2026-12-16-plano-da-fase-1.md) e
+[revisão](../decisoes/2026-12-16-fase-1-revista-sugestoes-e-esforco.md),
+ambos de 2026-12-16):
 
 | # | PR | Situação |
 |---|---|---|
-| 1 | Séries com tipo, ✓ e coluna ANTERIOR | próximo |
-| 2 | Rotinas (fichas) | a fazer |
-| 3 | Começar pela rotina, com descanso automático | a fazer |
-| 4 | Recordes por exercício, com aviso no treino | a fazer |
-| 5 | Resumo ao finalizar, para compartilhar | a fazer |
+| 1 | Séries com tipo, ✓ e coluna ANTERIOR | pronto; função e banco no `dev` em 2026-12-16, em teste |
+| 2 | Exercícios sugeridos por grupo; observação curta; sai o esforço de 1 a 5 | a fazer |
+| 3 | Rotinas (fichas), com nota por exercício e salvar treino como rotina | a fazer |
+| 4 | Treino pela rotina: descanso automático, topo com duração e volume, trocar e reordenar | a fazer |
+| 5 | Recordes por exercício, com aviso no treino | a fazer |
+| 6 | Resumo ao finalizar, para compartilhar, com a intensidade calculada | a fazer |
 
 Regras do dono: meta de repetições como número ou faixa (`10` ou `8-12`); série
 sem ✓ é descartada com aviso ao finalizar, e só série com ✓ conta para volume,
-recorde e XP. O que cada item abaixo pede:
+recorde e XP; a intensidade do treino é calculada pela carga perto do recorde,
+em vez de a pessoa dar nota ao próprio esforço. O que cada PR pede:
 
-1. **Rotinas (fichas):** nome, exercícios em ordem, meta de séries × reps
-   (número ou faixa; carga opcional). Criar do zero ou salvar um treino feito como rotina.
-2. **Começar pela rotina** é o check-in: séries montadas, coluna **ANTERIOR**
-   preenchida, um ✓ por série.
-3. **Tipo de série:** aquecimento, normal, drop, falha. Aquecimento fica fora de
-   volume e recordes.
-4. **Descanso automático** ao marcar ✓, configurável por exercício. No iPhone
-   não há vibração nem aviso confiável com a tela bloqueada.
+1. **Tipo de série:** aquecimento, normal, drop, falha. Aquecimento fica fora de
+   volume e recordes. Cada série tem ✓, e a coluna **ANTERIOR** mostra a última
+   vez.
+2. **Sugestões por grupo:** lista base de exercícios por grupo muscular, só com
+   nomes (nunca séries, repetições ou carga). Digitar um nome continua livre.
+3. **Rotinas (fichas):** nome, exercícios em ordem, meta de séries × reps
+   (número ou faixa; carga opcional), nota fixa por exercício. Criar do zero ou
+   salvar um treino feito como rotina.
+4. **Treino pela rotina** é o check-in: séries montadas, um ✓ por série,
+   **descanso automático** ao marcar ✓ (configurável por exercício), topo com
+   duração, séries feitas e volume, trocar e reordenar exercício. Vibra ao
+   marcar ✓ só no Android: no iPhone o site não vibra nem avisa com a tela
+   bloqueada.
 5. **Recordes por exercício** com aviso durante o treino: maior carga, 1RM
    estimado (Epley), maior volume — reaproveitando `Achievement` (`RECORDE`).
-6. **Resumo ao finalizar:** duração, séries, volume e PRs — o comprovante
-   compartilhável pendente desde a v1.1.
+6. **Resumo ao finalizar:** duração, séries, volume, PRs e intensidade (leve,
+   moderado ou intenso) — o comprovante compartilhável pendente desde a v1.1.
+
+Depois da Fase 1: supersérie e calculadoras de anilhas e de aquecimento.
 
 A [restrição 4](restricoes-permanentes.md) (CREF) segue atendida: a pessoa monta
-a própria ficha.
+a própria ficha, e a lista base só sugere nomes.
 
 ## Fase 2 — APEX: XP, níveis, missões e ranking
 
